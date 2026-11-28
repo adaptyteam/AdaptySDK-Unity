@@ -40,6 +40,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Android] An error thrown by a flow's script (`AdaptyErrorCode` 4105) reaches
   `FlowViewDidReceiveError`.
 
+### Fixed
+
+- [Android] `AdaptyUI.DismissFlowView` never completed for a flow view whose screen the system had
+  already closed, for example when the app was brought back from its launcher icon or a
+  notification while the flow was on screen.
+
 ## [4.3.0] - 2026-11-28
 
 ### Breaking Changes
