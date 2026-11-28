@@ -3,6 +3,8 @@
   <remoteSwiftPackage url="https://github.com/adaptyteam/AdaptySDK-iOS.git" version="4.4.1">
     <swiftPackage name="Adapty"/>
     <swiftPackage name="AdaptyUI"/>
+    <!-- The custom elements resolver protocol; AdaptyUI links this module already. -->
+    <swiftPackage name="AdaptyUIBuilder"/>
     <swiftPackage name="AdaptyPlugin"/>
   </remoteSwiftPackage>
 </dependencies>
