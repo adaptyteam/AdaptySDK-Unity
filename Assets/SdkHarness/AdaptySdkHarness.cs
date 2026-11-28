@@ -45,6 +45,7 @@ namespace AdaptyExample.SdkHarness
         private static bool s_Activated;
         private static readonly object s_Gate = new object();
         private static readonly List<JObject> s_Events = new List<JObject>();
+        private static JObject s_AppMessageOnAppear;
 
         /// <summary>
         /// The on-screen ledger of what the harness did, for whoever is watching the simulator. The
@@ -354,6 +355,28 @@ namespace AdaptyExample.SdkHarness
             Ledger("→", $"{method}  {provided.ToString(Formatting.None)}");
 
             return call.Run(() => chosen.Invoke(null, bound), timeoutMs, method);
+        }
+
+        /// <summary>
+        /// Arms one app message for the next <c>flow_view_did_appear</c>. A <c>harness_call</c> made
+        /// while a flow is on screen waits for the player loop, which Android pauses under the flow,
+        /// so it would run only once the view is gone; the listener runs during the pause, as an
+        /// app's own reply would.
+        /// </summary>
+        [CliCommand("harness_send_app_message_on_appear", "Send this payload with SendAppMessage from the next flow_view_did_appear; the result is recorded as an app_message_sent event.",
+            MainThreadRequired = false, Tags = new[] { "adapty" })]
+        [Preserve]
+        public static object SendAppMessageOnAppear(
+            [CliArg("payload", "The message, a JSON object.", Required = true)] string payload)
+        {
+            var parsed = JObject.Parse(payload);
+
+            lock (s_Gate)
+            {
+                s_AppMessageOnAppear = parsed;
+            }
+
+            return new { armed = true };
         }
 
         [CliCommand("harness_events", "Events the SDK delivered to the harness's listeners since launch, or since the last clear.",
@@ -774,7 +797,25 @@ namespace AdaptyExample.SdkHarness
 
         public void OnInstallationDetailsFail(AdaptyError error) => Record("installation_details_fail", ("error", error));
 
-        public void FlowViewDidAppear(AdaptyUIFlowView view) => Record("flow_view_did_appear", ("view", view));
+        public void FlowViewDidAppear(AdaptyUIFlowView view)
+        {
+            Record("flow_view_did_appear", ("view", view));
+
+            JObject payload;
+            lock (s_Gate)
+            {
+                payload = s_AppMessageOnAppear;
+                s_AppMessageOnAppear = null;
+            }
+
+            if (payload != null)
+            {
+                view.SendAppMessage(
+                    payload.ToObject<Dictionary<string, object>>(),
+                    error => Record("app_message_sent", ("view", view), ("error", error))
+                );
+            }
+        }
 
         public void FlowViewDidDisappear(AdaptyUIFlowView view) => Record("flow_view_did_disappear", ("view", view));
 
