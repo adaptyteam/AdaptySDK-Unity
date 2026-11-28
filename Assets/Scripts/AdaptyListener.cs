@@ -795,6 +795,19 @@ namespace AdaptyExample
                     );
 
                     break;
+                case AdaptyUIUserActionType.Custom when action.Value == "confirm_upgrade":
+                    // The gallery's app_message flow waits for this answer, then opens screen_done.
+                    Adapty.GetProfile((profile, _) =>
+                        view.SendAppMessage(
+                            new Dictionary<string, object>
+                            {
+                                { "action", "confirmed" },
+                                { "userCustomId", profile?.CustomerUserId },
+                            },
+                            error => this.LogMethodResult("SendAppMessage", error)
+                        )
+                    );
+                    break;
                 default:
                     break;
             }

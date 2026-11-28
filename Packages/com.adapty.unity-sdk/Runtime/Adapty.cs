@@ -927,6 +927,51 @@ namespace AdaptySDK
         }
 
         /// <summary>
+        /// Sends an object to the script of a flow view, which receives it as the
+        /// <c>applicationMsg</c> event.
+        /// </summary>
+        /// <remarks>
+        /// Send it once <see cref="IAdaptyFlowsEventsListener.FlowViewDidAppear(AdaptyUIFlowView)"/>
+        /// has reported the view: on Android a message sent before the script starts is dropped,
+        /// and the call still succeeds. Success means the message was passed to the flow, not that
+        /// the script handled it; when the order matters, wait for each call to complete before
+        /// sending the next. On iOS below 16 the call fails with
+        /// <see cref="AdaptyErrorCode.PlatformNotSupported"/>, and for a view that is gone with
+        /// <see cref="AdaptyErrorCode.WrongParam"/>. No id comes back: to match a reply from the
+        /// script with a message, put an id of your own in the payload.
+        /// </remarks>
+        /// <param name="view">The flow view whose script receives the message.</param>
+        /// <param name="payload">The message: strings, booleans, numbers, nulls, lists and nested dictionaries with string keys. A graph that cannot be written as JSON, such as one that contains itself, fails the call with <see cref="AdaptyErrorCode.WrongParam"/> before anything is sent. NaN and infinities go as the strings <c>"NaN"</c>, <c>"Infinity"</c> and <c>"-Infinity"</c>.</param>
+        /// <param name="completionHandler">The action that will be called with the result.</param>
+        public static void SendAppMessage(
+            AdaptyUIFlowView view,
+            IReadOnlyDictionary<string, object> payload,
+            Action<AdaptyError> completionHandler
+        )
+        {
+            if (view is null || payload is null)
+            {
+                AdaptyRequest.FailWrongParam(
+                    "adapty_ui_send_app_message",
+                    view is null ? "view is null" : "payload is null",
+                    completionHandler
+                );
+                return;
+            }
+
+            // A dictionary rather than a JObject, so the payload is encoded inside the transport's
+            // guard and a graph it cannot write is reported like any other wrong argument.
+            var parameters = new Dictionary<string, object>
+            {
+                ["id"] = view.Id,
+                ["message_id"] = Guid.NewGuid().ToString("N"),
+                ["payload"] = payload,
+            };
+
+            AdaptyRequest.SendVoid("adapty_ui_send_app_message", parameters, completionHandler);
+        }
+
+        /// <summary>
         /// Call this function if you wish to present the view.
         /// </summary>
         /// <param name="view">an [AdaptyUIFlowView] object, for which is representing the view.</param>

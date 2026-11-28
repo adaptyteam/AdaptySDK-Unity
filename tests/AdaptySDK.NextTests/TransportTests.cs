@@ -133,6 +133,62 @@ namespace AdaptySDK.NextTests
         /// build a request, so it is the one place a serialization failure could escape the
         /// transport's guard and be thrown at the caller instead of reported to the handler.
         /// </summary>
+        /// <summary>
+        /// The payload is the app's own graph and goes as it is, nulls included; the message id is
+        /// the SDK's, so it is checked for being new on every call and then masked for the snapshot.
+        /// </summary>
+        [Test]
+        public void SendAppMessageSendsThePayloadWithAFreshId()
+        {
+            var view = SampleFlowView();
+            var payload = new Dictionary<string, object>
+            {
+                { "action", "confirmed" },
+                { "count", 3 },
+                { "ratio", 0.5 },
+                { "accepted", true },
+                { "note", null },
+                { "items", new List<object> { 1, null, "two" } },
+                { "nested", new Dictionary<string, object> { { "k", "v" } } },
+            };
+
+            view.SendAppMessage(payload, _ => { });
+            var first = Newtonsoft.Json.Linq.JObject.Parse(_request);
+            view.SendAppMessage(payload, _ => { });
+            var second = Newtonsoft.Json.Linq.JObject.Parse(_request);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(_method, Is.EqualTo("adapty_ui_send_app_message"));
+                Assert.That((string)first["message_id"], Does.Match("^[0-9a-f]{32}$"));
+                Assert.That((string)second["message_id"], Is.Not.EqualTo((string)first["message_id"]));
+            });
+
+            first["message_id"] = "<generated>";
+            Snapshots.Matches("transport-send-app-message", Snapshots.Canonical(first.ToString()));
+        }
+
+        [Test]
+        public void SendAppMessageReportsAPayloadItCannotEncode()
+        {
+            var loop = new Dictionary<string, object>();
+            loop["self"] = loop;
+
+            AdaptyError reported = null;
+            AdaptyUI.SendAppMessage(SampleFlowView(), loop, error => reported = error);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(reported?.Code, Is.EqualTo(AdaptyErrorCode.WrongParam));
+                Assert.That(_method, Is.Null, "nothing should have reached the bridge");
+            });
+        }
+
+        private static AdaptyUIFlowView SampleFlowView() =>
+            AdaptyJson.Deserialize<AdaptyUIFlowView>(
+                "{\"id\":\"view-1\",\"placement_id\":\"onboarding\",\"variation_id\":\"variation-0001\"}"
+            );
+
         [Test]
         public void UpdateExternalAttributionReportsAGraphItCannotEncode()
         {
@@ -177,10 +233,12 @@ namespace AdaptySDK.NextTests
             Adapty.ShowStoreMessages(new AdaptyStoreMessageType[] { null }, error => reported.Add(error));
             Adapty.SetIntegrationIdentifier(null, "af-1", error => reported.Add(error));
             Adapty.UpdateExternalAttribution("{}", null, error => reported.Add(error));
+            AdaptyUI.SendAppMessage(null, new Dictionary<string, object>(), error => reported.Add(error));
+            AdaptyUI.SendAppMessage(SampleFlowView(), null, error => reported.Add(error));
 
             Assert.Multiple(() =>
             {
-                Assert.That(reported, Has.Count.EqualTo(9), "a completion handler was never called");
+                Assert.That(reported, Has.Count.EqualTo(11), "a completion handler was never called");
                 Assert.That(
                     reported,
                     Has.All.Matches<AdaptyError>(error => error?.Code == AdaptyErrorCode.WrongParam)

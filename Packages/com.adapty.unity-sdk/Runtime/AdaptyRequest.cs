@@ -29,8 +29,8 @@ namespace AdaptySDK
         /// </summary>
         /// <param name="method">The method name the bridge dispatches on.</param>
         /// <param name="request">
-        /// The parameters, either a model or a <see cref="JObject"/> built at the call site. Null
-        /// sends the method alone.
+        /// The parameters: a model, a <see cref="JObject"/> built at the call site, or a dictionary
+        /// whose values are encoded here, inside the guard. Null sends the method alone.
         /// </param>
         /// <param name="completionHandler">
         /// Called with the decoded reply, or with the error the reply carried.
@@ -59,8 +59,8 @@ namespace AdaptySDK
         /// </summary>
         /// <param name="method">The method name the bridge dispatches on.</param>
         /// <param name="request">
-        /// The parameters, either a model or a <see cref="JObject"/> built at the call site. Null
-        /// sends the method alone.
+        /// The parameters: a model, a <see cref="JObject"/> built at the call site, or a dictionary
+        /// whose values are encoded here, inside the guard. Null sends the method alone.
         /// </param>
         /// <param name="completionHandler">Called with the error the reply carried, or null.</param>
         /// <param name="caller">

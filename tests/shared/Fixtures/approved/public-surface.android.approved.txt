@@ -169,6 +169,7 @@ public AdaptySDK.AdaptyUIFlowView.Locale : System.String
 public AdaptySDK.AdaptyUIFlowView.PlacementId : System.String
 public AdaptySDK.AdaptyUIFlowView.Present(AdaptySDK.AdaptyUIIOSPresentationStyle iosPresentationStyle, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public AdaptySDK.AdaptyUIFlowView.Present(System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
+public AdaptySDK.AdaptyUIFlowView.SendAppMessage(System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> payload, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public AdaptySDK.AdaptyUIFlowView.VariationId : System.String
 public AdaptySDK.AdaptyUIIOSPresentationStyle.value__ : System.Int32
 public AdaptySDK.AdaptyUIMediaCacheConfiguration.DiskStorageSizeLimit : System.Nullable<System.Int32>
@@ -609,6 +610,7 @@ public static AdaptySDK.AdaptyUI.PresentFlowView(AdaptySDK.AdaptyUIFlowView view
 public static AdaptySDK.AdaptyUI.PresentOnboardingView(AdaptySDK.AdaptyUIOnboardingView view, AdaptySDK.AdaptyUIIOSPresentationStyle iosPresentationStyle, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.PresentOnboardingView(AdaptySDK.AdaptyUIOnboardingView view, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.RequestAppReview(System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
+public static AdaptySDK.AdaptyUI.SendAppMessage(AdaptySDK.AdaptyUIFlowView view, System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> payload, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.ShowDialog(AdaptySDK.AdaptyUIFlowView view, AdaptySDK.AdaptyUIDialogConfiguration configuration, System.Action<AdaptySDK.AdaptyUIDialogActionType, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.ShowDialog(AdaptySDK.AdaptyUIOnboardingView view, AdaptySDK.AdaptyUIDialogConfiguration configuration, System.Action<AdaptySDK.AdaptyUIDialogActionType, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static class AdaptySDK.Adapty
