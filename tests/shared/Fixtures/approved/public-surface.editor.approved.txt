@@ -181,6 +181,7 @@ public AdaptySDK.AdaptyUIOnboardingView.PaywallVariationId : System.String
 public AdaptySDK.AdaptyUIOnboardingView.PlacementId : System.String
 public AdaptySDK.AdaptyUIOnboardingView.Present(AdaptySDK.AdaptyUIIOSPresentationStyle iosPresentationStyle, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public AdaptySDK.AdaptyUIOnboardingView.Present(System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
+public AdaptySDK.AdaptyUIUserAction.Arguments : System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> { get; }
 public AdaptySDK.AdaptyUIUserAction.OpenIn : System.Nullable<AdaptySDK.AdaptyWebPresentation>
 public AdaptySDK.AdaptyUIUserAction.Type : AdaptySDK.AdaptyUIUserActionType
 public AdaptySDK.AdaptyUIUserAction.Value : System.String

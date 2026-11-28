@@ -751,7 +751,7 @@ namespace AdaptyExample
             LogIncomingCall_AdaptyUIFlowView(
                 "FlowViewDidPerformAction",
                 view,
-                action.Type.ToString()
+                action.ToString()
             );
 
             switch (action.Type)

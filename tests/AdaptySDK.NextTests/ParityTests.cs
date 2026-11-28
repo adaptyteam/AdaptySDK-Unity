@@ -126,6 +126,8 @@ namespace AdaptySDK.NextTests
 
         [TestCase("user-action-full")]
         [TestCase("user-action-minimal")]
+        [TestCase("user-action-custom")]
+        [TestCase("user-action-custom-empty-arguments")]
         public void UserAction(string fixture)
         {
             var payload = Newtonsoft.Json.Linq.JObject.Parse(Snapshots.LoadResponse(fixture));
