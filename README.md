@@ -181,7 +181,8 @@ serves every flow:
 - **Android** — an `AdaptyCustomElementsResolver` passed to
   `com.adapty.ui.AdaptyUI.setCustomElementsResolver`, returning `AdaptyCustomElementContent.view(…)`
   for plain views or `.compose { … }` for Compose, which needs the Compose compiler in your Gradle
-  build.
+  build. A plain view reads the element's values in its `update` block, the one that runs again when
+  they change.
 
 Return null for a type you do not serve, and the flow shows its own fallback. The demo app does this
 for a `review_card` element: `Assets/Scripts/DemoCustomElements.cs` calls

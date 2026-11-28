@@ -129,11 +129,6 @@ namespace AdaptySDK.NextTests
         }
 
         /// <summary>
-        /// The dictionary overload is the one public method that encodes an argument before it can
-        /// build a request, so it is the one place a serialization failure could escape the
-        /// transport's guard and be thrown at the caller instead of reported to the handler.
-        /// </summary>
-        /// <summary>
         /// The payload is the app's own graph and goes as it is, nulls included; the message id is
         /// the SDK's, so it is checked for being new on every call and then masked for the snapshot.
         /// </summary>
@@ -189,6 +184,11 @@ namespace AdaptySDK.NextTests
                 "{\"id\":\"view-1\",\"placement_id\":\"onboarding\",\"variation_id\":\"variation-0001\"}"
             );
 
+        /// <summary>
+        /// The dictionary overload is the one public method that encodes an argument before it can
+        /// build a request, so it is the one place a serialization failure could escape the
+        /// transport's guard and be thrown at the caller instead of reported to the handler.
+        /// </summary>
         [Test]
         public void UpdateExternalAttributionReportsAGraphItCannotEncode()
         {

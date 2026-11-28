@@ -12,11 +12,11 @@ private struct DemoCustomElements: AdaptyUICustomElementsResolver {
         let text = context.attributedString("text")
             ?? AttributedString("Renewed twice already. Support answered as quickly as promised.")
         let author = context.attributedString("author").map { String($0.characters) } ?? "Marta S."
-        let rating = (context.payloadDictionary?["rating"] as? NSNumber)?.intValue ?? 5
+        let rating = min(5, max(0, (context.payloadDictionary?["rating"] as? NSNumber)?.intValue ?? 5))
 
         return AnyView(
             VStack(alignment: .leading, spacing: 8) {
-                Text(String(repeating: "★", count: rating) + String(repeating: "☆", count: max(0, 5 - rating)))
+                Text(String(repeating: "★", count: rating) + String(repeating: "☆", count: 5 - rating))
                     .foregroundColor(.orange)
                 Text(text)
                 Text("— \(author)")

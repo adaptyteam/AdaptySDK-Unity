@@ -63,7 +63,7 @@ Editor code therefore cannot reference Runtime types, and the Editor asmdef's em
 
 - **`Packages/com.adapty.unity-sdk/`** — The SDK package distributed to users (UPM layout):
   - `Runtime/Adapty.cs` — Main API (all public methods)
-  - `Runtime/AdaptyRequest.cs` — the transport: the two safe entry points, `FailEncoding` for a request that never got built, the private raw send, and the `_Adapty` alias that picks the platform bridge
+  - `Runtime/AdaptyRequest.cs` — the transport: the two safe entry points, `FailWrongParam` for a request that never got built, the private raw send, and the `_Adapty` alias that picks the platform bridge
   - `Runtime/Adapty.Overloads.cs` — Convenience overloads with fewer parameters
   - `Runtime/I*.cs` — one public interface per file, named after it: `IAdaptyEventListener`, `IAdaptyFlowsEventsListener`, `IAdaptyUISystemRequestsHandler`, `IAdaptyUIObserverModeResolver`. The deprecated `IAdaptyOnboardingsEventsListener` is under `Obsolete/` instead, by the rule below.
   - `Runtime/Adapty.Events.cs` — the implementation behind them: listener registration, `OnMessage` and the `Dispatch` switch. Kept out of the interface files, so a contract and the code that calls it are not the same file.
@@ -110,7 +110,7 @@ One file per model in `Runtime/Models/`, and no `partial` unless the type really
 
 The completion handler is the last parameter of every public method, is never optional, and never has a default — the SDK does not offer a fire-and-forget call, so no method taking a completion handler has an optional parameter at all. The two defaults that do exist are on a constructor, `AdaptyPurchaseParameters`, where both are trailing and stable, which is the one shape defaults are for. That is what forces the convenience forms to be **overloads** rather than trailing defaults: in every group the optional-looking argument (`fetchPolicy`, `purchaseParameters`, `variationId`, a presentation style) sits *before* the callback, and C# has no required parameter after an optional one. Collapsing them would mean making the callback optional or moving it, and neither is on the table.
 
-Each short form is a one-line forward to the canonical method — audited, none carries logic of its own. Five groups instead overload by the *type* of the first argument (`Activate`, `OpenWebPaywall`, `CreateWebPaywallUrl`, `ShowDialog`, `UpdateAttribution`); passing a literal `null` there is ambiguous and fails as `CS0121` — measured on two of them — which is loud and acceptable.
+Each short form is a one-line forward to the canonical method — audited, none carries logic of its own. Five groups instead overload by the *type* of the first argument (`Activate`, `OpenWebPaywall`, `CreateWebPaywallUrl`, `ShowDialog`, `UpdateExternalAttribution`); passing a literal `null` there is ambiguous and fails as `CS0121` — measured on two of them — which is loud and acceptable.
 
 ### Static state and Play Mode
 

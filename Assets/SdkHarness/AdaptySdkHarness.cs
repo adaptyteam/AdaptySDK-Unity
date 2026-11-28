@@ -45,7 +45,7 @@ namespace AdaptyExample.SdkHarness
         private static bool s_Activated;
         private static readonly object s_Gate = new object();
         private static readonly List<JObject> s_Events = new List<JObject>();
-        private static JObject s_AppMessageOnAppear;
+        private static Dictionary<string, object> s_AppMessageOnAppear;
 
         /// <summary>
         /// The on-screen ledger of what the harness did, for whoever is watching the simulator. The
@@ -70,6 +70,25 @@ namespace AdaptyExample.SdkHarness
             "CreateSerializer",
             BindingFlags.NonPublic | BindingFlags.Static
         );
+
+        // A command's JSON as an app would hand it over: date-like strings stay strings and "$ref" /
+        // "$id" are ordinary keys, both when the text is parsed and when it is bound to a type.
+        private static readonly JsonSerializerSettings s_RawJson = new JsonSerializerSettings
+        {
+            DateParseHandling = DateParseHandling.None,
+            MetadataPropertyHandling = MetadataPropertyHandling.Ignore,
+        };
+
+        private static JObject ParseObject(string json) =>
+            JsonConvert.DeserializeObject<JObject>(json, s_RawJson)
+            ?? throw new JsonReaderException("expected a JSON object, got null");
+
+        private static JsonSerializer SdkSerializer()
+        {
+            var serializer = (JsonSerializer)s_CreateSerializer.Invoke(null, null);
+            serializer.MetadataPropertyHandling = MetadataPropertyHandling.Ignore;
+            return serializer;
+        }
 
         private void Awake()
         {
@@ -256,7 +275,7 @@ namespace AdaptyExample.SdkHarness
                 .SetCustomerUserId(string.IsNullOrEmpty(customerUserId) ? null : customerUserId)
                 .SetObserverMode(observerMode)
                 .SetActivateUI(activateUi);
-            Apply(builder, JObject.Parse(configuration), (JsonSerializer)s_CreateSerializer.Invoke(null, null));
+            Apply(builder, ParseObject(configuration), SdkSerializer());
 
             Ledger("→", $"Activate  key …{apiKey.Substring(Math.Max(0, apiKey.Length - 6))}  observer={observerMode}  ui={activateUi}"
                 + (string.IsNullOrEmpty(customerUserId) ? "" : "  user=" + customerUserId));
@@ -297,7 +316,7 @@ namespace AdaptyExample.SdkHarness
 
             try
             {
-                provided = JObject.Parse(string.IsNullOrWhiteSpace(args) ? "{}" : args);
+                provided = ParseObject(string.IsNullOrWhiteSpace(args) ? "{}" : args);
             }
             catch (Exception e)
             {
@@ -369,7 +388,17 @@ namespace AdaptyExample.SdkHarness
         public static object SendAppMessageOnAppear(
             [CliArg("payload", "The message, a JSON object.", Required = true)] string payload)
         {
-            var parsed = JObject.Parse(payload);
+            // Converted here, so a payload the SDK cannot take is refused before anything is armed.
+            Dictionary<string, object> parsed;
+
+            try
+            {
+                parsed = ParseObject(payload).ToObject<Dictionary<string, object>>(SdkSerializer());
+            }
+            catch (Exception e)
+            {
+                return Fail(nameof(AdaptyUI.SendAppMessage), "payload is not a JSON object: " + e.Message);
+            }
 
             lock (s_Gate)
             {
@@ -419,7 +448,7 @@ namespace AdaptyExample.SdkHarness
 
         private static object[] Bind(MethodInfo method, JObject provided, Call call)
         {
-            var serializer = (JsonSerializer)s_CreateSerializer.Invoke(null, null);
+            var serializer = SdkSerializer();
             var parameters = method.GetParameters();
             var bound = new object[parameters.Length];
 
@@ -801,7 +830,7 @@ namespace AdaptyExample.SdkHarness
         {
             Record("flow_view_did_appear", ("view", view));
 
-            JObject payload;
+            Dictionary<string, object> payload;
             lock (s_Gate)
             {
                 payload = s_AppMessageOnAppear;
@@ -811,7 +840,7 @@ namespace AdaptyExample.SdkHarness
             if (payload != null)
             {
                 view.SendAppMessage(
-                    payload.ToObject<Dictionary<string, object>>(),
+                    payload,
                     error => Record("app_message_sent", ("view", view), ("error", error))
                 );
             }
