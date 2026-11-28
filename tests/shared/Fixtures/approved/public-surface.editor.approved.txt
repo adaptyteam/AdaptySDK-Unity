@@ -613,7 +613,10 @@ public static AdaptySDK.AdaptyUI.ShowDialog(AdaptySDK.AdaptyUIOnboardingView vie
 public static class AdaptySDK.Adapty
 public static class AdaptySDK.AdaptyUI
 public static const AdaptySDK.AdaptyErrorCode.ActivateOnceError : AdaptySDK.AdaptyErrorCode = 3005
+public static const AdaptySDK.AdaptyErrorCode.AdaptyNotActivated : AdaptySDK.AdaptyErrorCode = 4002
 public static const AdaptySDK.AdaptyErrorCode.AdaptyNotInitialized : AdaptySDK.AdaptyErrorCode = 20
+public static const AdaptySDK.AdaptyErrorCode.AdaptyUIActivateOnce : AdaptySDK.AdaptyErrorCode = 4005
+public static const AdaptySDK.AdaptyErrorCode.AdaptyUINotActivated : AdaptySDK.AdaptyErrorCode = 4003
 public static const AdaptySDK.AdaptyErrorCode.AnalyticsDisabled : AdaptySDK.AdaptyErrorCode = 3000
 public static const AdaptySDK.AdaptyErrorCode.BadRequest : AdaptySDK.AdaptyErrorCode = 2003
 public static const AdaptySDK.AdaptyErrorCode.BillingError : AdaptySDK.AdaptyErrorCode = 106
@@ -655,6 +658,7 @@ public static const AdaptySDK.AdaptyErrorCode.PaymentCancelled : AdaptySDK.Adapt
 public static const AdaptySDK.AdaptyErrorCode.PaymentInvalid : AdaptySDK.AdaptyErrorCode = 3
 public static const AdaptySDK.AdaptyErrorCode.PaymentNotAllowed : AdaptySDK.AdaptyErrorCode = 4
 public static const AdaptySDK.AdaptyErrorCode.PaymentPendingError : AdaptySDK.AdaptyErrorCode = 1050
+public static const AdaptySDK.AdaptyErrorCode.PlatformNotSupported : AdaptySDK.AdaptyErrorCode = 4001
 public static const AdaptySDK.AdaptyErrorCode.PrivacyAcknowledgementRequired : AdaptySDK.AdaptyErrorCode = 9
 public static const AdaptySDK.AdaptyErrorCode.ProductNotFound : AdaptySDK.AdaptyErrorCode = 22
 public static const AdaptySDK.AdaptyErrorCode.ProductPurchaseFailed : AdaptySDK.AdaptyErrorCode = 1006
@@ -668,7 +672,10 @@ public static const AdaptySDK.AdaptyErrorCode.UnauthorizedRequestData : AdaptySD
 public static const AdaptySDK.AdaptyErrorCode.UnidentifiedUserLogout : AdaptySDK.AdaptyErrorCode = 3020
 public static const AdaptySDK.AdaptyErrorCode.Unknown : AdaptySDK.AdaptyErrorCode = 0
 public static const AdaptySDK.AdaptyErrorCode.UnsupportedData : AdaptySDK.AdaptyErrorCode = 3007
+public static const AdaptySDK.AdaptyErrorCode.UnsupportedUrlScheme : AdaptySDK.AdaptyErrorCode = 4108
+public static const AdaptySDK.AdaptyErrorCode.WebKit : AdaptySDK.AdaptyErrorCode = 4200
 public static const AdaptySDK.AdaptyErrorCode.WrongAssetType : AdaptySDK.AdaptyErrorCode = 4104
+public static const AdaptySDK.AdaptyErrorCode.WrongComponentType : AdaptySDK.AdaptyErrorCode = 4103
 public static const AdaptySDK.AdaptyErrorCode.WrongParam : AdaptySDK.AdaptyErrorCode = 3001
 public static const AdaptySDK.AdaptyInstallationStatusType.Determined : AdaptySDK.AdaptyInstallationStatusType = 2
 public static const AdaptySDK.AdaptyInstallationStatusType.NotAvailable : AdaptySDK.AdaptyInstallationStatusType = 0
