@@ -13,7 +13,7 @@ This is a **Unity project** (Unity 6000.x) — the player is built and tested th
 
 The package declares **Unity 6.0 (6000.0) and newer** as `unity` in `package.json` — raised from 2022.3 on 2026-09-01 so the package may use UI Toolkit runtime bindings (2023.2+) for the Editor mock UI — and that floor is what all package code may assume. Demo-only code under `Assets/` may go further (the project itself runs 6.6).
 
-The floor raise ships in 4.3.0. 4.1.x shipped on 2022.3, and its install path — `.unitypackage` import into a clean project, then `Adapty SDK > Install Dependencies`, then a compile — was verified on 2022.3.62f3; for 4.3.0 the same path was verified on 6000.0.74f1, headless, and the 4.3.0 changelog entry says so. Do not widen that to claim device or build coverage on 6000.0. `MIGRATION-v3.17-to-v4.1.md` describes 4.1 as it shipped and is not edited for later floors.
+The floor raise ships in 4.3.0. 4.1.x shipped on 2022.3, and its install path — `.unitypackage` import into a clean project, then `Adapty SDK > Install Dependencies`, then a compile — was verified on 2022.3.62f3; for 4.3.0 the same path was verified on 6000.0.74f1, headless, and the 4.3.0 changelog entry says so; 4.4.0 passed the same path on the same version. Do not widen that to claim device or build coverage on 6000.0. `MIGRATION-v3.17-to-v4.1.md` describes 4.1 as it shipped and is not edited for later floors.
 
 **Run the JSON layer tests:**
 ```bash
