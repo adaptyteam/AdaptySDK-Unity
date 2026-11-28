@@ -36,7 +36,8 @@ namespace AdaptyExample.SdkHarness
             IAdaptyEventListener,
             IAdaptyFlowsEventsListener,
             IAdaptyUISystemRequestsHandler,
-            IAdaptyUIObserverModeResolver
+            IAdaptyUIObserverModeResolver,
+            IAdaptyOnboardingsEventsListener
     {
         private const string DemoApiKey = "public_live_iNuUlSsN.83zcTTR8D5Y8FI9cGUI6";
         private const int DefaultTimeoutMs = 20000;
@@ -100,6 +101,7 @@ namespace AdaptyExample.SdkHarness
             Adapty.SetFlowsEventsListener(this);
             Adapty.SetSystemRequestsHandler(this);
             Adapty.SetObserverModeResolver(this);
+            Adapty.SetOnboardingsEventsListener(this);
         }
 
         /// <summary>
@@ -497,6 +499,30 @@ namespace AdaptyExample.SdkHarness
                 return items;
             }
 
+            // Custom tags and timers: a string-keyed map, value by value.
+            if (token is JObject map && inner.IsGenericType && inner.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)
+                && inner.GetGenericArguments()[0] == typeof(string))
+            {
+                var valueType = inner.GetGenericArguments()[1];
+                var dictionary = (System.Collections.IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string), valueType));
+                foreach (var entry in map.Properties())
+                {
+                    dictionary[entry.Name] = Read(entry.Value, valueType, serializer);
+                }
+                return dictionary;
+            }
+
+            // A model whose every key has a fluent Set<Key> (AdaptyUICreateFlowViewParameters) goes through
+            // them, so what is not a field — custom tags and timers — is reachable too.
+            if (token is JObject fluent && inner.GetConstructor(Type.EmptyTypes) != null
+                && fluent.Properties().All(p => inner.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                    .Any(m => m.GetParameters().Length == 1 && string.Equals(m.Name, "Set" + p.Name, StringComparison.OrdinalIgnoreCase))))
+            {
+                var model = Activator.CreateInstance(inner);
+                Apply(model, fluent, serializer);
+                return model;
+            }
+
             if (inner == typeof(TimeSpan) && (token.Type == JTokenType.Integer || token.Type == JTokenType.Float))
             {
                 return TimeSpan.FromSeconds(token.Value<double>());
@@ -515,6 +541,20 @@ namespace AdaptyExample.SdkHarness
                 if (member != null)
                 {
                     return member is FieldInfo field ? field.GetValue(null) : ((PropertyInfo)member).GetValue(null);
+                }
+
+                // A static factory with one argument: "ReturnCacheDataIfNotExpiredElseLoad(10)".
+                var open = name.IndexOf('(');
+                if (open > 0 && name.EndsWith(")", StringComparison.Ordinal))
+                {
+                    var factory = inner.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                        .FirstOrDefault(m => m.ReturnType == inner && m.GetParameters().Length == 1
+                            && string.Equals(m.Name, name.Substring(0, open), StringComparison.OrdinalIgnoreCase));
+                    if (factory != null)
+                    {
+                        var argument = JToken.Parse(name.Substring(open + 1, name.Length - open - 2));
+                        return factory.Invoke(null, new[] { Read(argument, factory.GetParameters()[0].ParameterType, serializer) });
+                    }
                 }
 
                 // A type made from one string — a provider by its identifier.
@@ -569,7 +609,10 @@ namespace AdaptyExample.SdkHarness
 
                 var setter = builderType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
                     .FirstOrDefault(m => m.GetParameters().Length == 1 && string.Equals(m.Name, "Set" + property.Name, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new ArgumentException($"{builderType.DeclaringType?.Name}.Builder has no single-argument Set{property.Name}");
+                    // or a one-argument method by its own name, e.g. RemoveCustomAttribute
+                    ?? builderType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                        .FirstOrDefault(m => m.GetParameters().Length == 1 && string.Equals(m.Name, property.Name, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new ArgumentException($"{builderType.Name} has no single-argument Set{property.Name} or {property.Name}");
                 setter.Invoke(builder, new[] { Read(property.Value, setter.GetParameters()[0].ParameterType, serializer) });
             }
         }
@@ -825,6 +868,27 @@ namespace AdaptyExample.SdkHarness
         public void OnInstallationDetailsSuccess(AdaptyInstallationDetails details) => Record("installation_details_success", ("details", details));
 
         public void OnInstallationDetailsFail(AdaptyError error) => Record("installation_details_fail", ("error", error));
+
+        public void OnboardingViewDidFailWithError(AdaptyUIOnboardingView view, AdaptyError error) =>
+            Record("onboarding_view_did_fail_with_error", ("view", view), ("error", error));
+
+        public void OnboardingViewDidFinishLoading(AdaptyUIOnboardingView view, AdaptyUIOnboardingMeta meta) =>
+            Record("onboarding_view_did_finish_loading", ("view", view), ("meta", meta));
+
+        public void OnboardingViewOnCloseAction(AdaptyUIOnboardingView view, AdaptyUIOnboardingMeta meta, string actionId) =>
+            Record("onboarding_on_close_action", ("view", view), ("meta", meta), ("actionId", actionId));
+
+        public void OnboardingViewOnPaywallAction(AdaptyUIOnboardingView view, AdaptyUIOnboardingMeta meta, string actionId) =>
+            Record("onboarding_on_paywall_action", ("view", view), ("meta", meta), ("actionId", actionId));
+
+        public void OnboardingViewOnCustomAction(AdaptyUIOnboardingView view, AdaptyUIOnboardingMeta meta, string actionId) =>
+            Record("onboarding_on_custom_action", ("view", view), ("meta", meta), ("actionId", actionId));
+
+        public void OnboardingViewOnStateUpdatedAction(AdaptyUIOnboardingView view, AdaptyUIOnboardingMeta meta, string elementId, AdaptyOnboardingsStateUpdatedParams @params) =>
+            Record("onboarding_on_state_updated_action", ("view", view), ("meta", meta), ("elementId", elementId), ("params", @params));
+
+        public void OnboardingViewOnAnalyticsEvent(AdaptyUIOnboardingView view, AdaptyUIOnboardingMeta meta, AdaptyOnboardingsAnalyticsEvent analyticsEvent) =>
+            Record("onboarding_on_analytics_event", ("view", view), ("meta", meta), ("event", analyticsEvent));
 
         public void FlowViewDidAppear(AdaptyUIFlowView view)
         {

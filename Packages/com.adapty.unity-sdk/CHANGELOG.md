@@ -4,7 +4,7 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.3.0] - 2026-11-09
+## [4.3.0] - 2026-11-28
 
 ### Breaking Changes
 
@@ -17,8 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   automatically each time an activity starts. To keep the previous behavior, activate with
   `SetStoreMessagesHandling(AdaptyStoreMessagesHandling.Manual)`; on iOS 16+ that also holds
   App Store messages until you call `Adapty.ShowStoreMessages`.
-- [Android] Whole-number parameters of `FlowViewDidReceiveAnalyticEvent` arrive as `long` instead
-  of `double`.
 
 ### Added
 
