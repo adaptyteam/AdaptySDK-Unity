@@ -101,10 +101,10 @@ so start new integrations on flows.
 does not sit at the repository root — and the version suffix, which pins the tag:
 
 ```
-https://github.com/adaptyteam/AdaptySDK-Unity.git?path=/Packages/com.adapty.unity-sdk#4.3.0
+https://github.com/adaptyteam/AdaptySDK-Unity.git?path=/Packages/com.adapty.unity-sdk#4.4.0
 ```
 
-Drop `#4.3.0` and Package Manager resolves the default branch instead, which moves with every
+Drop `#4.4.0` and Package Manager resolves the default branch instead, which moves with every
 release — you get whatever was merged into `main` last, and it changes under you without notice.
 Pin the tag.
 
@@ -168,6 +168,26 @@ letting the Editor recompile before building avoids the situation entirely.
 
 `BuildPlayerOptions.extraScriptingDefines` never works for this define: it reaches the player
 assemblies only, and it is invisible to every Editor API, so the mismatch cannot be detected either.
+
+## Custom elements in flows
+
+A flow can leave room for a view of your own: a custom element. That view is native, so the resolver
+that draws it is native code too. Set it once at launch, before the first flow is created, and it
+serves every flow:
+
+- **iOS** — a Swift type conforming to `AdaptyUICustomElementsResolver`, passed to
+  `AdaptyUI.setCustomElementsResolver`. The protocol lives in the `AdaptyUIBuilder` module, which the
+  SDK's Swift package declaration lists for that reason.
+- **Android** — an `AdaptyCustomElementsResolver` passed to
+  `com.adapty.ui.AdaptyUI.setCustomElementsResolver`, returning `AdaptyCustomElementContent.view(…)`
+  for plain views or `.compose { … }` for Compose, which needs the Compose compiler in your Gradle
+  build. A plain view reads the element's values in its `update` block, the one that runs again when
+  they change.
+
+Return null for a type you do not serve, and the flow shows its own fallback. The demo app does this
+for a `review_card` element: `Assets/Scripts/DemoCustomElements.cs` calls
+`Assets/Plugins/iOS/AdaptyDemoCustomElements.swift` and `Assets/Plugins/Android/DemoCustomElements.java`.
+With minification on, keep the Java class, since C# reaches it by name only.
 
 ## Contributing
 

@@ -1,6 +1,8 @@
 {
   "$type": "AdaptyUIUserAction",
+  "Arguments (property)": null,
   "OpenIn": "ExternalBrowser (0)",
   "Type": "OpenUrl (2)",
-  "Value": "https://adapty.io/terms"
+  "Value": "https://adapty.io/terms",
+  "_Arguments": null
 }

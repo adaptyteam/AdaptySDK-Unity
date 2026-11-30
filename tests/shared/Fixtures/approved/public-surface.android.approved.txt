@@ -169,6 +169,7 @@ public AdaptySDK.AdaptyUIFlowView.Locale : System.String
 public AdaptySDK.AdaptyUIFlowView.PlacementId : System.String
 public AdaptySDK.AdaptyUIFlowView.Present(AdaptySDK.AdaptyUIIOSPresentationStyle iosPresentationStyle, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public AdaptySDK.AdaptyUIFlowView.Present(System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
+public AdaptySDK.AdaptyUIFlowView.SendAppMessage(System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> payload, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public AdaptySDK.AdaptyUIFlowView.VariationId : System.String
 public AdaptySDK.AdaptyUIIOSPresentationStyle.value__ : System.Int32
 public AdaptySDK.AdaptyUIMediaCacheConfiguration.DiskStorageSizeLimit : System.Nullable<System.Int32>
@@ -181,6 +182,7 @@ public AdaptySDK.AdaptyUIOnboardingView.PaywallVariationId : System.String
 public AdaptySDK.AdaptyUIOnboardingView.PlacementId : System.String
 public AdaptySDK.AdaptyUIOnboardingView.Present(AdaptySDK.AdaptyUIIOSPresentationStyle iosPresentationStyle, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public AdaptySDK.AdaptyUIOnboardingView.Present(System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
+public AdaptySDK.AdaptyUIUserAction.Arguments : System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> { get; }
 public AdaptySDK.AdaptyUIUserAction.OpenIn : System.Nullable<AdaptySDK.AdaptyWebPresentation>
 public AdaptySDK.AdaptyUIUserAction.Type : AdaptySDK.AdaptyUIUserActionType
 public AdaptySDK.AdaptyUIUserAction.Value : System.String
@@ -608,12 +610,16 @@ public static AdaptySDK.AdaptyUI.PresentFlowView(AdaptySDK.AdaptyUIFlowView view
 public static AdaptySDK.AdaptyUI.PresentOnboardingView(AdaptySDK.AdaptyUIOnboardingView view, AdaptySDK.AdaptyUIIOSPresentationStyle iosPresentationStyle, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.PresentOnboardingView(AdaptySDK.AdaptyUIOnboardingView view, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.RequestAppReview(System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
+public static AdaptySDK.AdaptyUI.SendAppMessage(AdaptySDK.AdaptyUIFlowView view, System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> payload, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.ShowDialog(AdaptySDK.AdaptyUIFlowView view, AdaptySDK.AdaptyUIDialogConfiguration configuration, System.Action<AdaptySDK.AdaptyUIDialogActionType, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.ShowDialog(AdaptySDK.AdaptyUIOnboardingView view, AdaptySDK.AdaptyUIDialogConfiguration configuration, System.Action<AdaptySDK.AdaptyUIDialogActionType, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static class AdaptySDK.Adapty
 public static class AdaptySDK.AdaptyUI
 public static const AdaptySDK.AdaptyErrorCode.ActivateOnceError : AdaptySDK.AdaptyErrorCode = 3005
+public static const AdaptySDK.AdaptyErrorCode.AdaptyNotActivated : AdaptySDK.AdaptyErrorCode = 4002
 public static const AdaptySDK.AdaptyErrorCode.AdaptyNotInitialized : AdaptySDK.AdaptyErrorCode = 20
+public static const AdaptySDK.AdaptyErrorCode.AdaptyUIActivateOnce : AdaptySDK.AdaptyErrorCode = 4005
+public static const AdaptySDK.AdaptyErrorCode.AdaptyUINotActivated : AdaptySDK.AdaptyErrorCode = 4003
 public static const AdaptySDK.AdaptyErrorCode.AnalyticsDisabled : AdaptySDK.AdaptyErrorCode = 3000
 public static const AdaptySDK.AdaptyErrorCode.BadRequest : AdaptySDK.AdaptyErrorCode = 2003
 public static const AdaptySDK.AdaptyErrorCode.BillingError : AdaptySDK.AdaptyErrorCode = 106
@@ -655,6 +661,7 @@ public static const AdaptySDK.AdaptyErrorCode.PaymentCancelled : AdaptySDK.Adapt
 public static const AdaptySDK.AdaptyErrorCode.PaymentInvalid : AdaptySDK.AdaptyErrorCode = 3
 public static const AdaptySDK.AdaptyErrorCode.PaymentNotAllowed : AdaptySDK.AdaptyErrorCode = 4
 public static const AdaptySDK.AdaptyErrorCode.PaymentPendingError : AdaptySDK.AdaptyErrorCode = 1050
+public static const AdaptySDK.AdaptyErrorCode.PlatformNotSupported : AdaptySDK.AdaptyErrorCode = 4001
 public static const AdaptySDK.AdaptyErrorCode.PrivacyAcknowledgementRequired : AdaptySDK.AdaptyErrorCode = 9
 public static const AdaptySDK.AdaptyErrorCode.ProductNotFound : AdaptySDK.AdaptyErrorCode = 22
 public static const AdaptySDK.AdaptyErrorCode.ProductPurchaseFailed : AdaptySDK.AdaptyErrorCode = 1006
@@ -668,7 +675,10 @@ public static const AdaptySDK.AdaptyErrorCode.UnauthorizedRequestData : AdaptySD
 public static const AdaptySDK.AdaptyErrorCode.UnidentifiedUserLogout : AdaptySDK.AdaptyErrorCode = 3020
 public static const AdaptySDK.AdaptyErrorCode.Unknown : AdaptySDK.AdaptyErrorCode = 0
 public static const AdaptySDK.AdaptyErrorCode.UnsupportedData : AdaptySDK.AdaptyErrorCode = 3007
+public static const AdaptySDK.AdaptyErrorCode.UnsupportedUrlScheme : AdaptySDK.AdaptyErrorCode = 4108
+public static const AdaptySDK.AdaptyErrorCode.WebKit : AdaptySDK.AdaptyErrorCode = 4200
 public static const AdaptySDK.AdaptyErrorCode.WrongAssetType : AdaptySDK.AdaptyErrorCode = 4104
+public static const AdaptySDK.AdaptyErrorCode.WrongComponentType : AdaptySDK.AdaptyErrorCode = 4103
 public static const AdaptySDK.AdaptyErrorCode.WrongParam : AdaptySDK.AdaptyErrorCode = 3001
 public static const AdaptySDK.AdaptyInstallationStatusType.Determined : AdaptySDK.AdaptyInstallationStatusType = 2
 public static const AdaptySDK.AdaptyInstallationStatusType.NotAvailable : AdaptySDK.AdaptyInstallationStatusType = 0

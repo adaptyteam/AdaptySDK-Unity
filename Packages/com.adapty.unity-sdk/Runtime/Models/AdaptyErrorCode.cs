@@ -327,28 +327,68 @@ namespace AdaptySDK
         ResolverFailure = 3202,
 
         /// <summary>
-        /// Android only. Reported through <c>FlowViewDidReceiveError</c> when an asset in the flow
-        /// is not of the type the layout expects.
+        /// iOS only. Flows need iOS 16 or later: below it a flow view cannot be created, presented
+        /// or sent a message.
+        /// </summary>
+        PlatformNotSupported = 4001,
+
+        /// <summary>
+        /// iOS only. A flow or onboarding call was made before
+        /// <see cref="Adapty.Activate(AdaptySDK.AdaptyConfiguration, System.Action{AdaptySDK.AdaptyError})"/> completed.
+        /// </summary>
+        AdaptyNotActivated = 4002,
+
+        /// <summary>
+        /// iOS only. A flow or onboarding call was made before the SDK's UI part was activated,
+        /// which happens during <see cref="Adapty.Activate(AdaptySDK.AdaptyConfiguration, System.Action{AdaptySDK.AdaptyError})"/>.
+        /// </summary>
+        AdaptyUINotActivated = 4003,
+
+        /// <summary>
+        /// iOS only. The SDK's UI part was activated more than once.
+        /// </summary>
+        AdaptyUIActivateOnce = 4005,
+
+        /// <summary>
+        /// iOS only. Reported through <c>FlowViewDidReceiveError</c> when an element in the flow is
+        /// not of the type the layout expects.
+        /// </summary>
+        WrongComponentType = 4103,
+
+        /// <summary>
+        /// Reported through <c>FlowViewDidReceiveError</c> when an asset in the flow is not of the
+        /// type the layout expects.
         /// </summary>
         WrongAssetType = 4104,
 
         /// <summary>
-        /// Android only. Reported through <c>FlowViewDidReceiveError</c> when the flow's web view
-        /// raised a JavaScript exception.
+        /// Reported through <c>FlowViewDidReceiveError</c> when the flow's script raised an
+        /// exception.
         /// </summary>
         JsException = 4105,
 
         /// <summary>
-        /// Android only. Reported through <c>FlowViewDidReceiveError</c> when the flow asked to
-        /// navigate somewhere the renderer has no navigator for.
+        /// Reported through <c>FlowViewDidReceiveError</c> when the flow asked to navigate
+        /// somewhere the renderer has no navigator for.
         /// </summary>
         NavigatorNotFound = 4106,
 
         /// <summary>
-        /// Android only. Reported through <c>FlowViewDidReceiveError</c> when an action in the flow
-        /// carries a URL that cannot be opened.
+        /// Reported through <c>FlowViewDidReceiveError</c> when an action in the flow carries a URL
+        /// that cannot be opened.
         /// </summary>
         InvalidActionUrl = 4107,
+
+        /// <summary>
+        /// iOS only. Reported through <c>FlowViewDidReceiveError</c> when an action in the flow
+        /// carries a URL whose scheme the SDK does not open.
+        /// </summary>
+        UnsupportedUrlScheme = 4108,
+
+        /// <summary>
+        /// iOS only. The web view of an onboarding failed to load it.
+        /// </summary>
+        WebKit = 4200,
 
         /// <summary>
         /// iOS only. The operation was interrupted before it could finish.

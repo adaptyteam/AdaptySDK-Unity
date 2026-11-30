@@ -1,6 +1,8 @@
 {
   "$type": "AdaptyUIUserAction",
+  "Arguments (property)": null,
   "OpenIn": null,
   "Type": "Close (0)",
-  "Value": null
+  "Value": null,
+  "_Arguments": null
 }

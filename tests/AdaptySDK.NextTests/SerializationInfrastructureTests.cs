@@ -410,6 +410,37 @@ namespace AdaptySDK.NextTests
         }
 
         /// <summary>
+        /// The third member the converter serves. An integral number must still come out a double,
+        /// nested values as the CLR graph rather than Newtonsoft's tokens, and the difference
+        /// between no arguments and empty ones must survive: iOS sends the key only when the script
+        /// passed an object.
+        /// </summary>
+        [Test]
+        public void UserActionArgumentsKeepTheirDoublesAndTheirAbsence()
+        {
+            AdaptyUIUserAction Read(string fixture) =>
+                Newtonsoft.Json.Linq.JObject.Parse(Snapshots.LoadResponse(fixture))["action"]
+                    .ToObject<AdaptyUIUserAction>(AdaptyJson.CreateSerializer());
+
+            var arguments = Read("user-action-custom").Arguments;
+            var nested = arguments["nested"] as IDictionary<string, object>;
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(arguments["count"], Is.EqualTo(2d).And.TypeOf<double>());
+                Assert.That(arguments["confirmed"], Is.EqualTo(true));
+                Assert.That(nested, Is.Not.Null, "a nested object is not a dictionary");
+                Assert.That(nested["items"], Is.EqualTo(new object[] { 1d, null, false }).And.InstanceOf<List<object>>());
+                Assert.That(Read("user-action-custom-empty-arguments").Arguments, Is.Empty);
+                Assert.That(Read("user-action-minimal").Arguments, Is.Null);
+                Assert.That(
+                    () => ((IDictionary<string, object>)arguments)["x"] = 1,
+                    Throws.InstanceOf<NotSupportedException>()
+                );
+            });
+        }
+
+        /// <summary>
         /// Date-looking strings inside loose payloads must survive as strings.
         /// </summary>
         [Test]

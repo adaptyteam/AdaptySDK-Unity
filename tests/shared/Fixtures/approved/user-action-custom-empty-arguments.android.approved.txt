@@ -1,0 +1,8 @@
+{
+  "$type": "AdaptyUIUserAction",
+  "Arguments (property)": {},
+  "OpenIn": null,
+  "Type": "Custom (3)",
+  "Value": "open_support",
+  "_Arguments": {}
+}
