@@ -4,6 +4,49 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.4.0] - 2026-11-30
+
+### Breaking Changes
+
+- Fallback files: the 4.4 native SDKs read format 12 and `SetFallback` rejects the files
+  downloaded for 4.1–4.3. Download both files again from the Adapty Dashboard.
+- [iOS] Flow views need iOS 16. Below it, creating, presenting, dismissing or destroying a flow
+  view, `SendAppMessage` and `ShowDialog` on a flow view fail with
+  `AdaptyErrorCode.PlatformNotSupported`. Onboardings and the rest of the SDK still run on iOS 15.
+
+### Added
+
+- `AdaptyUI.SendAppMessage` and `AdaptyUIFlowView.SendAppMessage` send an object to the flow's
+  script, which receives it as the `applicationMsg` event. Send it once `FlowViewDidAppear` has
+  reported the view.
+- `AdaptyUIUserAction.Arguments`: the object a flow's script passes with a custom action, null
+  when it passes none.
+- Custom elements in flows: the iOS dependencies include the `AdaptyUIBuilder` product, so an app
+  can write an `AdaptyUICustomElementsResolver`. The demo app draws a `review_card` element in
+  Swift and Java; see "Custom elements in flows" in the README.
+- [iOS] `AdaptyErrorCode.PlatformNotSupported` (4001), `AdaptyNotActivated` (4002),
+  `AdaptyUINotActivated` (4003), `AdaptyUIActivateOnce` (4005), `WrongComponentType` (4103),
+  `UnsupportedUrlScheme` (4108) and `WebKit` (4200).
+
+### Changed
+
+- [iOS] AdaptySDK-iOS 4.4.1.
+- [Android] AdaptySDK-Android 4.4.2.
+- [iOS] An AdaptyUI call made before activation fails with `AdaptyNotActivated` or
+  `AdaptyUINotActivated` instead of `Unknown`.
+- `AdaptyPrice.CurrencyCode` and `AdaptyPrice.LocalizedString` are never null, on both platforms.
+
+### Fixed
+
+- [Android] `AdaptyUI.DismissFlowView` never completed for a flow view whose screen the system had
+  already closed, for example when the app was brought back from its launcher icon or a
+  notification while the flow was on screen.
+- [Android] An error thrown by a flow's script while it handles an event from the SDK reaches
+  `FlowViewDidReceiveError` (`AdaptyErrorCode` 4105) instead of only being logged.
+- [iOS] Flows: a screen shown inside another screen could be laid out at the full device size
+  (since 4.3.0).
+- [iOS] Flows: other layout and rendering fixes, and alert dialogs show localized strings.
+
 ## [4.3.0] - 2026-11-28
 
 ### Breaking Changes

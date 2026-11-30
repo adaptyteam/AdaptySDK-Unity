@@ -102,5 +102,16 @@ namespace AdaptySDK
         /// <param name="completionHandler">The action that will be called with the result.</param>
         public void Destroy(System.Action<AdaptyError> completionHandler) =>
             AdaptyUI.DestroyFlowView(this, completionHandler);
+
+        /// <summary>
+        /// Sends an object to this view's script. See
+        /// <see cref="AdaptyUI.SendAppMessage(AdaptyUIFlowView, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Action{AdaptyError})"/>.
+        /// </summary>
+        /// <param name="payload">The message, as described there.</param>
+        /// <param name="completionHandler">The action that will be called with the result.</param>
+        public void SendAppMessage(
+            System.Collections.Generic.IReadOnlyDictionary<string, object> payload,
+            System.Action<AdaptyError> completionHandler
+        ) => AdaptyUI.SendAppMessage(this, payload, completionHandler);
     }
 }

@@ -46,6 +46,7 @@ namespace AdaptyExample.SdkHarness
         private static bool s_Activated;
         private static readonly object s_Gate = new object();
         private static readonly List<JObject> s_Events = new List<JObject>();
+        private static Dictionary<string, object> s_AppMessageOnAppear;
 
         /// <summary>
         /// The on-screen ledger of what the harness did, for whoever is watching the simulator. The
@@ -70,6 +71,25 @@ namespace AdaptyExample.SdkHarness
             "CreateSerializer",
             BindingFlags.NonPublic | BindingFlags.Static
         );
+
+        // A command's JSON as an app would hand it over: date-like strings stay strings and "$ref" /
+        // "$id" are ordinary keys, both when the text is parsed and when it is bound to a type.
+        private static readonly JsonSerializerSettings s_RawJson = new JsonSerializerSettings
+        {
+            DateParseHandling = DateParseHandling.None,
+            MetadataPropertyHandling = MetadataPropertyHandling.Ignore,
+        };
+
+        private static JObject ParseObject(string json) =>
+            JsonConvert.DeserializeObject<JObject>(json, s_RawJson)
+            ?? throw new JsonReaderException("expected a JSON object, got null");
+
+        private static JsonSerializer SdkSerializer()
+        {
+            var serializer = (JsonSerializer)s_CreateSerializer.Invoke(null, null);
+            serializer.MetadataPropertyHandling = MetadataPropertyHandling.Ignore;
+            return serializer;
+        }
 
         private void Awake()
         {
@@ -257,7 +277,7 @@ namespace AdaptyExample.SdkHarness
                 .SetCustomerUserId(string.IsNullOrEmpty(customerUserId) ? null : customerUserId)
                 .SetObserverMode(observerMode)
                 .SetActivateUI(activateUi);
-            Apply(builder, JObject.Parse(configuration), (JsonSerializer)s_CreateSerializer.Invoke(null, null));
+            Apply(builder, ParseObject(configuration), SdkSerializer());
 
             Ledger("→", $"Activate  key …{apiKey.Substring(Math.Max(0, apiKey.Length - 6))}  observer={observerMode}  ui={activateUi}"
                 + (string.IsNullOrEmpty(customerUserId) ? "" : "  user=" + customerUserId));
@@ -298,7 +318,7 @@ namespace AdaptyExample.SdkHarness
 
             try
             {
-                provided = JObject.Parse(string.IsNullOrWhiteSpace(args) ? "{}" : args);
+                provided = ParseObject(string.IsNullOrWhiteSpace(args) ? "{}" : args);
             }
             catch (Exception e)
             {
@@ -358,6 +378,38 @@ namespace AdaptyExample.SdkHarness
             return call.Run(() => chosen.Invoke(null, bound), timeoutMs, method);
         }
 
+        /// <summary>
+        /// Arms one app message for the next <c>flow_view_did_appear</c>. A <c>harness_call</c> made
+        /// while a flow is on screen waits for the player loop, which Android pauses under the flow,
+        /// so it would run only once the view is gone; the listener runs during the pause, as an
+        /// app's own reply would.
+        /// </summary>
+        [CliCommand("harness_send_app_message_on_appear", "Send this payload with SendAppMessage from the next flow_view_did_appear; the result is recorded as an app_message_sent event.",
+            MainThreadRequired = false, Tags = new[] { "adapty" })]
+        [Preserve]
+        public static object SendAppMessageOnAppear(
+            [CliArg("payload", "The message, a JSON object.", Required = true)] string payload)
+        {
+            // Converted here, so a payload the SDK cannot take is refused before anything is armed.
+            Dictionary<string, object> parsed;
+
+            try
+            {
+                parsed = ParseObject(payload).ToObject<Dictionary<string, object>>(SdkSerializer());
+            }
+            catch (Exception e)
+            {
+                return Fail(nameof(AdaptyUI.SendAppMessage), "payload is not a JSON object: " + e.Message);
+            }
+
+            lock (s_Gate)
+            {
+                s_AppMessageOnAppear = parsed;
+            }
+
+            return new { armed = true };
+        }
+
         [CliCommand("harness_events", "Events the SDK delivered to the harness's listeners since launch, or since the last clear.",
             MainThreadRequired = false, Tags = new[] { "adapty" })]
         [Preserve]
@@ -398,7 +450,7 @@ namespace AdaptyExample.SdkHarness
 
         private static object[] Bind(MethodInfo method, JObject provided, Call call)
         {
-            var serializer = (JsonSerializer)s_CreateSerializer.Invoke(null, null);
+            var serializer = SdkSerializer();
             var parameters = method.GetParameters();
             var bound = new object[parameters.Length];
 
@@ -838,7 +890,25 @@ namespace AdaptyExample.SdkHarness
         public void OnboardingViewOnAnalyticsEvent(AdaptyUIOnboardingView view, AdaptyUIOnboardingMeta meta, AdaptyOnboardingsAnalyticsEvent analyticsEvent) =>
             Record("onboarding_on_analytics_event", ("view", view), ("meta", meta), ("event", analyticsEvent));
 
-        public void FlowViewDidAppear(AdaptyUIFlowView view) => Record("flow_view_did_appear", ("view", view));
+        public void FlowViewDidAppear(AdaptyUIFlowView view)
+        {
+            Record("flow_view_did_appear", ("view", view));
+
+            Dictionary<string, object> payload;
+            lock (s_Gate)
+            {
+                payload = s_AppMessageOnAppear;
+                s_AppMessageOnAppear = null;
+            }
+
+            if (payload != null)
+            {
+                view.SendAppMessage(
+                    payload,
+                    error => Record("app_message_sent", ("view", view), ("error", error))
+                );
+            }
+        }
 
         public void FlowViewDidDisappear(AdaptyUIFlowView view) => Record("flow_view_did_disappear", ("view", view));
 

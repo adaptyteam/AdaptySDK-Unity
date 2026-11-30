@@ -1,0 +1,7 @@
+{
+  "action": {
+    "type": "custom",
+    "value": "open_support",
+    "arguments": {}
+  }
+}
