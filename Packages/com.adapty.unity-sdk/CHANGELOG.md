@@ -4,7 +4,7 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.4.0] - 2026-11-28
+## [4.4.0] - 2026-11-30
 
 ### Breaking Changes
 
@@ -13,9 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [iOS] Flow views need iOS 16. Below it, creating, presenting, dismissing or destroying a flow
   view, `SendAppMessage` and `ShowDialog` on a flow view fail with
   `AdaptyErrorCode.PlatformNotSupported`. Onboardings and the rest of the SDK still run on iOS 15.
-- `AdaptyPrice.CurrencyCode` and `AdaptyPrice.LocalizedString` are required on both platforms:
-  they are never null, and on Android a price without them is now a decoding error, as it has been
-  on iOS since 4.3.0.
 
 ### Added
 
@@ -37,14 +34,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Android] AdaptySDK-Android 4.4.2.
 - [iOS] An AdaptyUI call made before activation fails with `AdaptyNotActivated` or
   `AdaptyUINotActivated` instead of `Unknown`.
-- [Android] An error thrown by a flow's script (`AdaptyErrorCode` 4105) reaches
-  `FlowViewDidReceiveError`.
+- `AdaptyPrice.CurrencyCode` and `AdaptyPrice.LocalizedString` are never null, on both platforms.
 
 ### Fixed
 
 - [Android] `AdaptyUI.DismissFlowView` never completed for a flow view whose screen the system had
   already closed, for example when the app was brought back from its launcher icon or a
   notification while the flow was on screen.
+- [Android] An error thrown by a flow's script while it handles an event from the SDK reaches
+  `FlowViewDidReceiveError` (`AdaptyErrorCode` 4105) instead of only being logged.
+- [iOS] Flows: a screen shown inside another screen could be laid out at the full device size
+  (since 4.3.0).
+- [iOS] Flows: other layout and rendering fixes, and alert dialogs show localized strings.
 
 ## [4.3.0] - 2026-11-28
 
