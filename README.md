@@ -23,11 +23,14 @@
 
 Adapty Unity SDK is a native wrapper around [Adapty iOS SDK](https://github.com/adaptyteam/AdaptySDK-iOS) and [Adapty Android SDK](https://github.com/adaptyteam/AdaptySDK-Android). Both SDKs are written in pure Swift/Kotlin, all wrapped into a C# lib.
 
-Requires Unity 2022.3 or newer and Android API 21 or newer. iOS builds require **Xcode 26 or newer**
+Requires Unity 6.0 (6000.0) or newer and Android API 21 or newer. iOS builds require **Xcode 26 or newer**
 and a deployment target of 15.0 or newer: AdaptySDK-iOS 4.x is a `swift-tools-version: 6.2` package,
 and an older toolchain refuses to resolve it. Open the exported project as
 **`Unity-iPhone.xcworkspace`** — building `Unity-iPhone.xcodeproj` directly fails at link time with
 `ld: framework 'Pods_UnityFramework' not found`.
+Selling a subscription on a commitment billing plan (monthly payments over a 12-month
+commitment) needs Xcode 26.5 or newer and iOS 26.4 or newer on the device; elsewhere such a
+product can only be bought up front.
 
 ## Why Adapty?
 
@@ -98,10 +101,10 @@ so start new integrations on flows.
 does not sit at the repository root — and the version suffix, which pins the tag:
 
 ```
-https://github.com/adaptyteam/AdaptySDK-Unity.git?path=/Packages/com.adapty.unity-sdk#4.1.2
+https://github.com/adaptyteam/AdaptySDK-Unity.git?path=/Packages/com.adapty.unity-sdk#4.3.0
 ```
 
-Drop `#4.1.2` and Package Manager resolves the default branch instead, which moves with every
+Drop `#4.3.0` and Package Manager resolves the default branch instead, which moves with every
 release — you get whatever was merged into `main` last, and it changes under you without notice.
 Pin the tag.
 
@@ -168,7 +171,7 @@ assemblies only, and it is invisible to every Editor API, so the mismatch cannot
 
 ## Contributing
 
-- Feel free to open an issue, we check all of them or drop us an email at [support@adapty.io](mailto:support@adapty.io) and tell us everything you want.
+- Feel free to open an issue, we check all of them or drop us an email at <support@adapty.io> and tell us everything you want.
 - Want to suggest a feature? Just contact us or open an issue in the repo.
 
 ## Like Adapty SDK?

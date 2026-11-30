@@ -4,6 +4,62 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.0] - 2026-11-28
+
+### Breaking Changes
+
+- The minimum supported Unity version is now 6.0 (6000.0). Projects on 2022.3 stay on 4.1.x.
+- Removed `Adapty.GetLogLevel`. The level is the one you set with
+  `AdaptyConfiguration.Builder.LogLevel` or `Adapty.SetLogLevel`.
+- [Android] The Java wrapper (`com.adapty.unity.*`) is no longer shipped. If you install from a
+  `.unitypackage`, delete `Assets/AdaptySDK/Plugins/Android/Local` before importing.
+- [Android] Google Play in-app messages, such as payment decline notices, are now shown
+  automatically each time an activity starts. To keep the previous behavior, activate with
+  `SetStoreMessagesHandling(AdaptyStoreMessagesHandling.Manual)`; on iOS 16+ that also holds
+  App Store messages until you call `Adapty.ShowStoreMessages`.
+
+### Added
+
+- [iOS] Commitment subscriptions: `AdaptySubscription.PricingTerms` describes the billing plan,
+  each payment and the commitment, and `MakePurchase` buys on the plan the product was offered on.
+  Plans other than up front need iOS 26.4+ and Xcode 26.5+. The `Price` and `Period` of a
+  commitment product are totals for the whole commitment; one payment is
+  `PricingTerms.BillingPrice`.
+- `BillingPlan` and `CommitmentInfo` on `AdaptyProfile.AccessLevel` and `AdaptyProfile.Subscription`.
+- `AdaptyFlow.VariationName`.
+- A dismissed flow view can be kept: `AdaptyUI.DismissFlowView(view, destroy: false)` hides it,
+  `Present` shows it again, `AdaptyUI.DestroyFlowView` releases it.
+- `Adapty.PreloadFlows` and `Adapty.PreloadFlowsForDefaultAudience`.
+- Store messages can be held and shown later:
+  `AdaptyConfiguration.Builder.SetStoreMessagesHandling(AdaptyStoreMessagesHandling.Manual)` and
+  `Adapty.ShowStoreMessages`. On iOS 16+, `Adapty.GetPendingStoreMessageTypes` lists the held
+  messages and `ShowStoreMessages(iosFilter, ...)` shows only the given types.
+- [iOS] `AdaptyErrorCode.BillingPlanUnavailable` (1060), `OperationInProgress` (3201) and
+  `ResolverFailure` (3202).
+- [iOS] `Adapty.ReportTransaction` overload that takes the StoreKit 2 JWS, for Observer mode.
+- Flows: product texts can show the installment price and period of a commitment plan.
+
+### Changed
+
+- [iOS] AdaptySDK-iOS 4.3.2.
+- [Android] AdaptySDK-Android 4.3.4.
+
+### Fixed
+
+- [Android] With GameActivity as the entry point (the default for new Unity 6 projects),
+  completion handlers and events never reached C# in 4.1.0–4.1.2.
+- [Android] Loading a placement could outlast its `loadTimeout` on a slow backend.
+- [Android] A permission `respond` or an observer-mode report made off Unity's thread while a flow
+  was on screen waited until the flow closed.
+- [Android] `Adapty.ReportTransaction` in Observer mode could fail to link the transaction to the
+  given `variationId`.
+- [Android] `Adapty.ReportTransaction` failed with `NoPurchasesToRestore` when there was nothing
+  to restore.
+- [iOS] Crashes while choosing a flow's A/B test variation, in a flow showing the same product on
+  several screens, in a flow date picker with an out-of-range value, and in a flow script
+  producing `NaN`.
+- Flows: rendering fixes on both platforms.
+
 ## [4.1.2] - 2026-09-14
 
 ### Fixed
