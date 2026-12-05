@@ -505,11 +505,12 @@ namespace AdaptyExample.SdkHarness
             if (inner == typeof(AdaptyUILocalizationStrategy) && token is JObject script && script.ContainsKey("custom"))
             {
                 var answer = script["custom"].Type == JTokenType.Null ? null : script["custom"].Value<string>();
-                var fallback = script["fallback"] is JToken fallbackToken
+                // A null key means the same as an absent one.
+                var fallback = script["fallback"] is JToken fallbackToken && fallbackToken.Type != JTokenType.Null
                     ? (AdaptyUILocalizationResolver)Read(fallbackToken, typeof(AdaptyUILocalizationResolver), serializer)
                     : AdaptyUILocalizationResolver.Auto;
-                var delayMs = script["delayMs"]?.Value<int>() ?? 0;
-                var fail = script["throw"]?.Value<bool>() ?? false;
+                var delayMs = script["delayMs"]?.Value<int?>() ?? 0;
+                var fail = script["throw"]?.Value<bool?>() ?? false;
 
                 return AdaptyUILocalizationStrategy.Custom(
                     (preferred, source) =>
@@ -645,7 +646,9 @@ namespace AdaptyExample.SdkHarness
                     continue;
                 }
 
+                // An array never goes to a string overload (SetPreferredLocales has both).
                 var setter = builderType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                    .Where(m => !(property.Value is JArray && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(string)))
                     .FirstOrDefault(m => m.GetParameters().Length == 1 && string.Equals(m.Name, "Set" + property.Name, StringComparison.OrdinalIgnoreCase))
                     // or a one-argument method by its own name, e.g. RemoveCustomAttribute
                     ?? builderType.GetMethods(BindingFlags.Public | BindingFlags.Instance)

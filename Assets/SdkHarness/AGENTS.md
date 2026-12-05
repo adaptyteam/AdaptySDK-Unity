@@ -14,6 +14,7 @@ xcodebuild -workspace ios-harness-build/Unity-iPhone.xcworkspace -scheme Unity-i
 SK=; for d in ~/Library/Developer/CoreSimulator/Devices/<udid>/data/Containers/Shared/AppGroup/*/; do   # storekitd's container, by its group id
   [ "$(plutil -extract MCMMetadataIdentifier raw "$d.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null)" = group.com.apple.storekit ] && SK="$d"
 done
+[ -n "$SK" ] || { echo "no group.com.apple.storekit container: boot the simulator once first" >&2; exit 1; }
 mkdir -p "${SK}Documents/Persistence/Octane/com.adapty.adaptydemoapp"
 cp Assets/SdkHarness/AdaptyDemo.storekit "${SK}Documents/Persistence/Octane/com.adapty.adaptydemoapp/Configuration.storekit"
 xcrun simctl shutdown <udid> && xcrun simctl boot <udid>   # storekitd reads the configuration at boot

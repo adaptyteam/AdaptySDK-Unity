@@ -15,7 +15,8 @@ namespace AdaptySDK
     /// It is called on the main thread while the flow view is being built, and the native SDK waits
     /// for the answer for about 2 seconds; a later answer is ignored. Return at once: no network
     /// requests, no waiting on other work. If the main thread is busy for longer than that - a scene
-    /// loading, for example - the fallback resolver chooses without calling it at all.
+    /// loading, for example - the fallback resolver chooses, and the resolver is still called once
+    /// the main thread is free, but its answer is ignored.
     /// </para>
     /// <para>Not called for a flow with a single localization.</para>
     /// </remarks>

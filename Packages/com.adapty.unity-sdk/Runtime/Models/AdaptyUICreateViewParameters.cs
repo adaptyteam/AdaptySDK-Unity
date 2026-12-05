@@ -191,9 +191,20 @@ namespace AdaptySDK
         }
 
         /// <summary>
+        /// Sets <see cref="PreferredLocales"/> to this one identifier, or empties them when it is null
+        /// or blank, so a <c>string</c> variable that was passed to the retired <c>SetLocale</c> can
+        /// be passed here unchanged.
+        /// </summary>
+        /// <param name="preferredLocale">The locale identifier, such as "en" or "pt-BR". Null or blank means empty.</param>
+        public AdaptyUICreateFlowViewParameters SetPreferredLocales(string preferredLocale) =>
+            SetPreferredLocales(
+                string.IsNullOrWhiteSpace(preferredLocale) ? new string[0] : new[] { preferredLocale }
+            );
+
+        /// <summary>
         /// Sets <see cref="PreferredLocales"/>, copying the list.
         /// </summary>
-        /// <param name="preferredLocales">Locale identifiers in order of preference. Null or none means empty.</param>
+        /// <param name="preferredLocales">Locale identifiers in order of preference. None means empty.</param>
         /// <exception cref="ArgumentException">An identifier is null or blank.</exception>
         public AdaptyUICreateFlowViewParameters SetPreferredLocales(params string[] preferredLocales) =>
             SetPreferredLocales((IEnumerable<string>)preferredLocales);
