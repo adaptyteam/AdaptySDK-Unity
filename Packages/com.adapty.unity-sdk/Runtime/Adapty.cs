@@ -15,7 +15,7 @@ namespace AdaptySDK
         /// <summary>
         /// The version of the Adapty SDK.
         /// </summary>
-        public static readonly string SDKVersion = "4.4.0";
+        public static readonly string SDKVersion = "4.6.0";
 
         /// <summary>
         /// Use this method to initialize the Adapty SDK.
@@ -862,20 +862,41 @@ namespace AdaptySDK
             Action<AdaptyUIFlowView, AdaptyError> completionHandler
         )
         {
+            // The contract requires preferred_locales and localization_strategy, so a call without
+            // parameters sends the defaults rather than omitting them.
+            var viewParameters = optionalParameters ?? new AdaptyUICreateFlowViewParameters();
+
             var parameters = new JObject();
             parameters["flow"] = AdaptyJson.ToNode(flow);
 
-            if (optionalParameters != null)
+            // The optional parameters are contract members of the same request object, not a
+            // nested one, so the serialized form is merged in rather than added under a key.
+            foreach (var entry in (JObject)AdaptyJson.ToNode(viewParameters))
             {
-                // The optional parameters are contract members of the same request object, not a
-                // nested one, so the serialized form is merged in rather than added under a key.
-                foreach (var entry in (JObject)AdaptyJson.ToNode(optionalParameters))
-                {
-                    parameters[entry.Key] = entry.Value;
-                }
+                parameters[entry.Key] = entry.Value;
             }
 
-            AdaptyRequest.Send("adapty_ui_create_flow_view", parameters, completionHandler);
+            var customResolver = viewParameters.LocalizationStrategy.CustomResolver;
+            if (customResolver is null)
+            {
+                AdaptyRequest.Send("adapty_ui_create_flow_view", parameters, completionHandler);
+                return;
+            }
+
+            // Registered before the request leaves, since the native side asks while building the
+            // view, and removed when the request completes, on either outcome.
+            var resolverId = AdaptyUILocalizationResolvers.Register(customResolver);
+            ((JObject)parameters["localization_strategy"])["custom_id"] = resolverId;
+
+            AdaptyRequest.Send<AdaptyUIFlowView>(
+                "adapty_ui_create_flow_view",
+                parameters,
+                (view, error) =>
+                {
+                    AdaptyUILocalizationResolvers.Unregister(resolverId);
+                    completionHandler?.Invoke(view, error);
+                }
+            );
         }
 
         /// <summary>
@@ -1071,8 +1092,8 @@ namespace AdaptySDK
             AdaptyRequest.SendVoid("adapty_ui_request_app_review", null, completionHandler);
         }
 
-        // The two senders behind the delegates the SDK hands to app code, which the app may invoke
-        // from any thread - hence the hop, see Adapty.RunOnMainThread.
+        // The senders behind the delegates the SDK hands to app code, which the app may invoke from
+        // any thread - hence the hop, see Adapty.RunOnMainThread.
 
         internal static void FlowViewAnswerPermission(string eventId, bool granted, string detail)
         {
@@ -1090,6 +1111,27 @@ namespace AdaptySDK
                     "flow_view_did_answer_permission",
                     parameters,
                     (error) => LogRoundTripError("flow_view_did_answer_permission", error)
+                );
+            });
+        }
+
+        // The answer to flow_view_did_ask_localization. Sent from the dispatcher, which is already
+        // on the main thread; the hop only keeps the three answers on one route.
+        internal static void FlowViewAnswerLocalization(string eventId, string result)
+        {
+            Adapty.RunOnMainThread(() =>
+            {
+                var parameters = new JObject();
+                parameters["event_id"] = eventId;
+                if (result != null)
+                {
+                    parameters["result"] = result;
+                }
+
+                AdaptyRequest.SendVoid(
+                    "flow_view_did_answer_localization",
+                    parameters,
+                    (error) => LogRoundTripError("flow_view_did_answer_localization", error)
                 );
             });
         }

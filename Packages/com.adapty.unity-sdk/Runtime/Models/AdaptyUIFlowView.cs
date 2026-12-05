@@ -34,9 +34,9 @@ namespace AdaptySDK
         /// The localization the view was actually built with.
         /// </summary>
         /// <remarks>
-        /// May differ from the localization requested through
-        /// <see cref="AdaptyUICreateFlowViewParameters.SetLocale(string)"/> when that one does not exist in the
-        /// flow, and may be null when the native side reports none.
+        /// Chosen by <see cref="AdaptyUICreateFlowViewParameters.LocalizationStrategy"/> from the
+        /// flow's localizations for <see cref="AdaptyUICreateFlowViewParameters.PreferredLocales"/>,
+        /// so it may differ from all of them. May be null when the native side reports none.
         /// </remarks>
         [DataMember(Name = "locale")]
         public string Locale;

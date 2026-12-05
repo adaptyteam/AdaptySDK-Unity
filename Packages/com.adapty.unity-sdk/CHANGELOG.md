@@ -4,6 +4,40 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.6.0] - Unreleased
+
+### Breaking Changes
+
+- Flow views without a locale are built in the flow's default localization. Up to 4.4 they were
+  requested in `en`. To keep that, call `SetPreferredLocales("en")`.
+- `AdaptyUICreateFlowViewParameters.SetLocale` and `Locale` fail the build with a message that
+  points to `SetPreferredLocales`, as the old locale API of the native SDKs 4.6 does.
+  `SetLocale("es")` becomes `SetPreferredLocales("es")`.
+
+### Added
+
+- Flow localization from a list of preferred locales:
+  `AdaptyUICreateFlowViewParameters.SetPreferredLocales("pt-BR", "en")` and
+  `SetLocalizationStrategy(..)`, with the built-in `AdaptyUILocalizationStrategy.Auto` (the
+  default), `System` and `Legacy`. `AdaptyUIFlowView.Locale` is the localization the view was
+  built with.
+- Custom localization resolver: `AdaptyUILocalizationStrategy.Custom(resolver, fallback)`. The
+  SDK calls it on the main thread while the view is built and passes the preferred locales and
+  the flow's localizations (`AdaptyUILocalizationSource`). It must answer within about 2 seconds.
+  When it returns null, an id the flow does not have, or throws, the fallback resolver chooses.
+  It is not called for a flow with a single localization.
+
+### Changed
+
+- [iOS] AdaptySDK-iOS 4.6.1.
+- [Android] AdaptySDK-Android 4.6.0.
+- Contract `cross_platform.yaml` 4.6.1.
+- [iOS] A wrong argument is reported as `AdaptyErrorCode.WrongParam` (3001) instead of `Unknown`
+  (0), and so is an unresolved custom flow asset.
+- [iOS] Presenting a flow view that is already presented, also with a browser or a dialog over it,
+  fails with `WrongParam` (`viewAlreadyPresented`). Dismissing it closes everything presented over
+  it too.
+
 ## [4.4.0] - 2026-11-30
 
 ### Breaking Changes
