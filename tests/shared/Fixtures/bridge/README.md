@@ -11,9 +11,20 @@ The match is partial by default, as RN's `expectNativeCall` is (keys the sample 
 there with the same value; extra keys Unity sends are allowed), and exact for a request that is
 nothing but the sample, such as `is_activated`.
 
-Every RN module is imported here so the next tests need no import step, but not every sample is
-played yet: so far only `flow`, `installation`, `activation`, `onboarding` and the onboarding
-part of `ui-methods`. A module no test reads is not evidence that Unity matches it.
+Every RN module is imported here so the next tests need no import step, but most samples are not
+played yet: 21 of 109. Played so far are `get_flow` and `get_flow_for_default_audience` (5 of the
+14 samples in `flow`), `get_current_installation_status` (`installation`), `is_activated` (3 of
+the 9 in `activation`), `get_onboarding` and `get_onboarding_for_default_audience`
+(`onboarding`), and the onboarding view methods (6 of the 23 in `ui-methods`; no flow view method
+yet). A sample no test reads is not evidence that Unity matches it.
+
+Nothing yet checks the samples themselves against `cross_platform.yaml`; that is planned beside a
+coverage gate for unplayed samples.
+
+Some request samples carry a model of their own rather than the one a reply sample gives
+(`LOG_SHOW_FLOW_REQUEST` and `ADAPTY_UI_CREATE_FLOW_VIEW_REQUEST` hold a flow with `products: []`
+and no `ui_schema`). Build a round trip from the model inside the request sample, as the
+create-onboarding-view test does, not from a reply.
 
 ## Source
 
