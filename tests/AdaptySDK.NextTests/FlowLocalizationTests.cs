@@ -1,0 +1,678 @@
+// The ask and its answer cross the transport, so these need the no-op bridge, as TransportTests do.
+#if !UNITY_IOS && !UNITY_ANDROID
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using AdaptySDK.Noop;
+using AdaptySDK.Serialization;
+using AdaptySDK.TestSupport;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using NUnit.Framework.Constraints;
+
+namespace AdaptySDK.NextTests
+{
+    /// <summary>
+    /// Flow localization (contract 4.6.1): the create request always carries
+    /// <c>preferred_locales</c> and <c>localization_strategy</c>, and a custom resolver answers
+    /// <c>flow_view_did_ask_localization</c> while the view is being built. The ask cases follow
+    /// the React Native SDK's <c>flow-localization-event.test.ts</c>.
+    /// </summary>
+    [TestFixture]
+    public class FlowLocalizationTests
+    {
+        private const string Ask = "flow_view_did_ask_localization";
+        private const string Answer = "flow_view_did_answer_localization";
+
+        private List<KeyValuePair<string, JObject>> _sent;
+        private Func<string, JObject, string> _reply;
+        private TextWriter _console;
+        private StringWriter _log;
+
+        [SetUp]
+        public void Setup()
+        {
+            _sent = new List<KeyValuePair<string, JObject>>();
+            _reply = null;
+            AdaptyNoop.Handler = (method, request) =>
+            {
+                var parsed = JObject.Parse(request);
+                _sent.Add(new KeyValuePair<string, JObject>(method, parsed));
+                return _reply?.Invoke(method, parsed) ?? "{\"success\":true}";
+            };
+
+            _console = Console.Out;
+            _log = new StringWriter();
+            Console.SetOut(_log);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            AdaptyNoop.Handler = null;
+            Console.SetOut(_console);
+            AdaptyUILocalizationResolvers.ResetLocalizationResolvers();
+        }
+
+        /// <summary>
+        /// NUnit compares two <c>JObject</c>s as plain collections of their values, so
+        /// <c>{"event_id":"x"}</c> equals <c>{"eventId":"x"}</c>; this compares keys too.
+        /// </summary>
+        private static EqualConstraint JsonEqualTo(object expected) =>
+            Is.EqualTo(expected).Using<JToken>(JToken.EqualityComparer);
+
+        private static AdaptyFlow Flow() =>
+            AdaptyJson.Deserialize<AdaptyFlow>(Snapshots.LoadResponse("flow-minimal"));
+
+        private static string ViewReply =>
+            "{\"success\":{\"id\":\"view-1\",\"placement_id\":\"p\",\"variation_id\":\"var\",\"locale\":\"pt\"}}";
+
+        private JObject Request(string method) => _sent.Single(entry => entry.Key == method).Value;
+
+        // The answers without the method key the transport adds, which the filter already checked.
+        private List<JObject> Answers() =>
+            _sent
+                .Where(entry => entry.Key == Answer)
+                .Select(entry =>
+                {
+                    Assert.That((string)entry.Value["method"], Is.EqualTo(Answer));
+                    var body = (JObject)entry.Value.DeepClone();
+                    body.Remove("method");
+                    return body;
+                })
+                .ToList();
+
+        private static string AskJson(
+            string eventId,
+            string resolverId,
+            string extra = null,
+            string preferredLocales = "[\"pt-BR\",\"en\"]",
+            string locales = "[\"en\",\"pt\"]",
+            string defaultLocale = "en"
+        ) =>
+            "{\"id\":\"" + Ask + "\""
+            + (eventId is null ? "" : ",\"event_id\":\"" + eventId + "\"")
+            + ",\"resolver_id\":\"" + resolverId + "\""
+            + (preferredLocales is null ? "" : ",\"preferred_locales\":" + preferredLocales)
+            + ",\"locales\":" + locales
+            + (defaultLocale is null ? "" : ",\"default_locale\":\"" + defaultLocale + "\"")
+            + (extra ?? "")
+            + "}";
+
+        // --- the create request ---
+
+        [Test]
+        public void ACallWithoutParametersSendsTheLocalizationDefaults()
+        {
+            AdaptyUI.CreateFlowView(Flow(), (_, __) => { });
+
+            var request = Request("adapty_ui_create_flow_view");
+            Assert.Multiple(() =>
+            {
+                Assert.That(request["preferred_locales"], JsonEqualTo(new JArray()));
+                Assert.That(
+                    request["localization_strategy"],
+                    JsonEqualTo(new JObject { ["resolver"] = "auto" })
+                );
+                Assert.That(request.ContainsKey("locale"), Is.False);
+            });
+        }
+
+        [Test]
+        public void EmptyParametersSendTheSameDefaults()
+        {
+            AdaptyUI.CreateFlowView(Flow(), new AdaptyUICreateFlowViewParameters(), (_, __) => { });
+
+            var request = Request("adapty_ui_create_flow_view");
+            Assert.That(request["preferred_locales"], JsonEqualTo(new JArray()));
+            Assert.That((string)request["localization_strategy"]["resolver"], Is.EqualTo("auto"));
+        }
+
+        [TestCase("auto")]
+        [TestCase("system")]
+        [TestCase("legacy")]
+        public void ABuiltInStrategySendsItsResolverAndNoCustomId(string resolver)
+        {
+            var strategy = resolver == "auto"
+                ? AdaptyUILocalizationStrategy.Auto
+                : resolver == "system"
+                    ? AdaptyUILocalizationStrategy.System
+                    : AdaptyUILocalizationStrategy.Legacy;
+
+            AdaptyUI.CreateFlowView(
+                Flow(),
+                new AdaptyUICreateFlowViewParameters()
+                    .SetPreferredLocales("pt-BR", "en")
+                    .SetLocalizationStrategy(strategy),
+                (_, __) => { }
+            );
+
+            var request = Request("adapty_ui_create_flow_view");
+            Assert.Multiple(() =>
+            {
+                Assert.That(request["preferred_locales"], JsonEqualTo(new JArray("pt-BR", "en")));
+                Assert.That(
+                    request["localization_strategy"],
+                    JsonEqualTo(new JObject { ["resolver"] = resolver })
+                );
+            });
+        }
+
+        [Test]
+        public void ACustomStrategySendsItsFallbackAndAFreshCustomId()
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
+                AdaptyUILocalizationStrategy.Custom((_, __) => null, AdaptyUILocalizationResolver.Legacy)
+            );
+
+            AdaptyUI.CreateFlowView(Flow(), parameters, (_, __) => { });
+            AdaptyUI.CreateFlowView(Flow(), parameters, (_, __) => { });
+
+            var requests = _sent.Select(entry => entry.Value).ToList();
+            var first = (string)requests[0]["localization_strategy"]["custom_id"];
+            var second = (string)requests[1]["localization_strategy"]["custom_id"];
+
+            Assert.Multiple(() =>
+            {
+                Assert.That((string)requests[0]["localization_strategy"]["resolver"], Is.EqualTo("legacy"));
+                Assert.That(first, Does.Match("^[0-9a-f]{32}$"));
+                Assert.That(second, Is.Not.EqualTo(first));
+                Assert.That(
+                    parameters.ToString(),
+                    Does.Not.Contain(first),
+                    "the id is the call's, not the parameters'"
+                );
+            });
+        }
+
+        [Test]
+        public void ANullStrategyMeansAuto()
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters()
+                .SetLocalizationStrategy(AdaptyUILocalizationStrategy.System)
+                .SetLocalizationStrategy(null);
+
+            Assert.That(parameters.LocalizationStrategy, Is.SameAs(AdaptyUILocalizationStrategy.Auto));
+        }
+
+        [Test]
+        public void PreferredLocalesAreCopied()
+        {
+            var mine = new List<string> { "de" };
+            var parameters = new AdaptyUICreateFlowViewParameters().SetPreferredLocales(mine);
+            mine.Add("fr");
+
+            Assert.That(parameters.PreferredLocales, Is.EqualTo(new[] { "de" }));
+            Assert.That(
+                parameters.PreferredLocales,
+                Is.Not.InstanceOf<List<string>>(),
+                "the view must not hand out the storage"
+            );
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("  ")]
+        public void ABlankPreferredLocaleIsRejected(string locale)
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters();
+
+            Assert.Throws<ArgumentException>(() => parameters.SetPreferredLocales("en", locale));
+        }
+
+        [Test]
+        public void NullPreferredLocalesMeanNone()
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters()
+                .SetPreferredLocales("en")
+                .SetPreferredLocales((IEnumerable<string>)null);
+
+            Assert.That(parameters.PreferredLocales, Is.Empty);
+        }
+
+        /// <summary>
+        /// A <c>string</c> variable that was passed to the retired <c>SetLocale</c> can be passed
+        /// to <c>SetPreferredLocales</c> unchanged, null included.
+        /// </summary>
+        [TestCase("es", new[] { "es" })]
+        [TestCase(null, new string[0])]
+        [TestCase("", new string[0])]
+        [TestCase("  ", new string[0])]
+        public void OneStringPreferredLocaleMapsLikeTheRetiredSetLocale(string locale, string[] expected)
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters()
+                .SetPreferredLocales("de", "fr")
+                .SetPreferredLocales(locale);
+
+            Assert.That(parameters.PreferredLocales, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TheRetiredLocalePropertyReadsAndWritesTheFirstPreferredLocale()
+        {
+            var property = typeof(AdaptyUICreateFlowViewParameters).GetProperty("Locale");
+            Assert.That(
+                property.GetCustomAttribute<ObsoleteAttribute>()?.IsError,
+                Is.True,
+                "Locale is meant to fail the build"
+            );
+
+            var parameters = new AdaptyUICreateFlowViewParameters();
+            Assert.That(property.GetValue(parameters), Is.Null);
+
+            parameters.SetPreferredLocales("pt-BR", "en");
+            Assert.That(property.GetValue(parameters), Is.EqualTo("pt-BR"));
+
+            property.SetValue(parameters, "es");
+            Assert.That(parameters.PreferredLocales, Is.EqualTo(new[] { "es" }));
+
+            property.SetValue(parameters, null);
+            Assert.That(parameters.PreferredLocales, Is.Empty);
+        }
+
+        [Test]
+        public void ACustomStrategyNeedsAResolver() =>
+            Assert.Throws<ArgumentNullException>(() => AdaptyUILocalizationStrategy.Custom(null));
+
+        /// <summary>
+        /// The old setter is an error to call, like the native SDKs' old locale API, but still maps
+        /// as they do, so code compiled against it before keeps its meaning.
+        /// </summary>
+        [TestCase("es", new[] { "es" })]
+        [TestCase(null, new string[0])]
+        [TestCase("", new string[0])]
+        public void TheRetiredSetLocaleMapsToOnePreferredLocale(string locale, string[] expected)
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters().SetPreferredLocales("de", "fr");
+            var setLocale = typeof(AdaptyUICreateFlowViewParameters).GetMethod("SetLocale");
+
+            Assert.That(
+                setLocale.GetCustomAttribute<ObsoleteAttribute>()?.IsError,
+                Is.True,
+                "SetLocale is meant to fail the build"
+            );
+
+            setLocale.Invoke(parameters, new object[] { locale });
+
+            Assert.That(parameters.PreferredLocales, Is.EqualTo(expected));
+        }
+
+        // --- the ask ---
+
+        /// <summary>
+        /// The native side asks while it is building the view, so the ask arrives before the
+        /// create request completes - here, from inside the bridge call itself.
+        /// </summary>
+        [Test]
+        public void AnAskDuringCreationIsAnsweredWithTheResolversChoice()
+        {
+            IReadOnlyList<string> seenPreferred = null;
+            AdaptyUILocalizationSource seenSource = null;
+            AdaptyUIFlowView view = null;
+
+            _reply = (method, request) =>
+            {
+                if (method != "adapty_ui_create_flow_view")
+                {
+                    return null;
+                }
+
+                var resolverId = (string)request["localization_strategy"]["custom_id"];
+                Adapty.OnMessage(Ask, AskJson("evt-1", resolverId));
+                return ViewReply;
+            };
+
+            AdaptyUI.CreateFlowView(
+                Flow(),
+                new AdaptyUICreateFlowViewParameters()
+                    .SetPreferredLocales("pt-BR", "en")
+                    .SetLocalizationStrategy(
+                        AdaptyUILocalizationStrategy.Custom(
+                            (preferred, source) =>
+                            {
+                                seenPreferred = preferred;
+                                seenSource = source;
+                                return "pt";
+                            }
+                        )
+                    ),
+                (created, _) => view = created
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(seenPreferred, Is.EqualTo(new[] { "pt-BR", "en" }));
+                Assert.That(seenSource.Locales, Is.EqualTo(new[] { "en", "pt" }));
+                Assert.That(seenSource.DefaultLocale, Is.EqualTo("en"));
+                Assert.That(
+                    Answers(),
+                    JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1", ["result"] = "pt" } })
+                );
+                Assert.That(view?.Locale, Is.EqualTo("pt"));
+                Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero, "not removed on completion");
+            });
+        }
+
+        [Test]
+        public void AnAskForAnUnknownResolverIsAnsweredWithoutAResult()
+        {
+            Adapty.OnMessage(Ask, AskJson("evt-1", "nobody"));
+
+            Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+        }
+
+        [Test]
+        public void AnAskAfterCreationSucceededIsAnsweredWithoutAResult()
+        {
+            _reply = (method, _) => method == "adapty_ui_create_flow_view" ? ViewReply : null;
+            var called = false;
+            AdaptyUIFlowView view = null;
+            AdaptyUI.CreateFlowView(
+                Flow(),
+                new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
+                    AdaptyUILocalizationStrategy.Custom((_, __) => { called = true; return "pt"; })
+                ),
+                (created, _) => view = created
+            );
+            Assert.That(view, Is.Not.Null, "the creation is meant to succeed here");
+            var resolverId = (string)Request("adapty_ui_create_flow_view")["localization_strategy"]["custom_id"];
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", resolverId));
+
+            Assert.That(called, Is.False);
+            Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+        }
+
+        [Test]
+        public void TheResolverIsRemovedWhenCreationFails()
+        {
+            _reply = (method, _) =>
+                method == "adapty_ui_create_flow_view"
+                    ? "{\"error\":{\"adapty_code\":2002,\"message\":\"no flow\"}}"
+                    : null;
+            AdaptyError reported = null;
+
+            AdaptyUI.CreateFlowView(
+                Flow(),
+                new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
+                    AdaptyUILocalizationStrategy.Custom((_, __) => "pt")
+                ),
+                (_, error) => reported = error
+            );
+
+            Assert.That(reported, Is.Not.Null);
+            Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero);
+        }
+
+        [Test]
+        public void AResolverReturningNullIsAnsweredWithoutAResultAndNoWarning()
+        {
+            var id = AdaptyUILocalizationResolvers.Register((_, __) => null);
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", id));
+
+            Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+            Assert.That(_log.ToString(), Does.Not.Contain("WARN"));
+        }
+
+        [Test]
+        public void AThrowingResolverIsAnsweredWithoutAResultAndTheErrorIsLogged()
+        {
+            var id = AdaptyUILocalizationResolvers.Register(
+                (_, __) => throw new InvalidOperationException("the app's own bug")
+            );
+
+            Assert.DoesNotThrow(() => Adapty.OnMessage(Ask, AskJson("evt-1", id)));
+
+            Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+            Assert.That(_log.ToString(), Does.Contain("ERROR").And.Contain("the app's own bug"));
+        }
+
+        [Test]
+        public void AnIdTheFlowDoesNotHaveIsPassedOnWithAWarning()
+        {
+            var id = AdaptyUILocalizationResolvers.Register((_, __) => "PT");
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", id));
+
+            Assert.That(
+                Answers(),
+                JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1", ["result"] = "PT" } })
+            );
+            Assert.That(_log.ToString(), Does.Contain("WARN").And.Contain("'PT'"));
+        }
+
+        [Test]
+        public void TheDefaultLocaleIsAValidAnswer()
+        {
+            var id = AdaptyUILocalizationResolvers.Register((_, source) => source.DefaultLocale);
+
+            // Not among the locales, so only the default-locale rule can accept it.
+            Adapty.OnMessage(Ask, AskJson("evt-1", id, locales: "[\"pt\",\"es\"]", defaultLocale: "en"));
+
+            Assert.That((string)Answers().Single()["result"], Is.EqualTo("en"));
+            Assert.That(_log.ToString(), Does.Not.Contain("WARN"));
+        }
+
+        [Test]
+        public void AnAskWithoutADefaultLocaleStillReachesTheResolver()
+        {
+            AdaptyUILocalizationSource seen = null;
+            var id = AdaptyUILocalizationResolvers.Register((_, source) => { seen = source; return "pt"; });
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", id, defaultLocale: null));
+
+            Assert.That(seen, Is.Not.Null, "default_locale is optional in the contract");
+            Assert.That(seen.DefaultLocale, Is.Null);
+            Assert.That(
+                Answers(),
+                JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1", ["result"] = "pt" } })
+            );
+        }
+
+        [Test]
+        public void AnAskWithoutPreferredLocalesIsAnsweredWithoutAResult()
+        {
+            var called = false;
+            var id = AdaptyUILocalizationResolvers.Register((_, __) => { called = true; return "pt"; });
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", id, preferredLocales: null));
+
+            Assert.That(called, Is.False, "preferred_locales is required in the contract");
+            Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+        }
+
+        [Test]
+        public void EmptyPreferredLocalesReachTheResolverEmpty()
+        {
+            IReadOnlyList<string> seen = null;
+            var id = AdaptyUILocalizationResolvers.Register((preferred, __) => { seen = preferred; return null; });
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", id, preferredLocales: "[]"));
+
+            Assert.That(seen, Is.Not.Null.And.Empty);
+        }
+
+        /// <summary>
+        /// One create completing must remove its own resolver only: here the second create starts
+        /// and completes while the first is still in flight, and the first is asked after that.
+        /// </summary>
+        [Test]
+        public void ACompletingCreateLeavesTheOtherCreatesResolver()
+        {
+            var firstAsked = false;
+            var creates = 0;
+            _reply = (method, request) =>
+            {
+                if (method != "adapty_ui_create_flow_view")
+                {
+                    return null;
+                }
+
+                if (++creates == 1)
+                {
+                    var firstId = (string)request["localization_strategy"]["custom_id"];
+                    AdaptyUI.CreateFlowView(
+                        Flow(),
+                        new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
+                            AdaptyUILocalizationStrategy.Custom((_, __) => "en")
+                        ),
+                        (_, __) => { }
+                    );
+                    Adapty.OnMessage(Ask, AskJson("evt-1", firstId));
+                }
+                return ViewReply;
+            };
+
+            AdaptyUI.CreateFlowView(
+                Flow(),
+                new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
+                    AdaptyUILocalizationStrategy.Custom((_, __) => { firstAsked = true; return "pt"; })
+                ),
+                (_, __) => { }
+            );
+
+            Assert.That(creates, Is.EqualTo(2));
+            Assert.That(firstAsked, Is.True);
+            Assert.That(
+                Answers(),
+                JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1", ["result"] = "pt" } })
+            );
+            Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero);
+        }
+
+        [Test]
+        public void ACustomStrategyFallsBackToAutoByDefault()
+        {
+            var strategy = AdaptyUILocalizationStrategy.Custom((_, __) => null);
+
+            AdaptyUI.CreateFlowView(
+                Flow(),
+                new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(strategy),
+                (_, __) => { }
+            );
+
+            Assert.That(strategy.Resolver, Is.EqualTo(AdaptyUILocalizationResolver.Auto));
+            Assert.That(
+                (string)Request("adapty_ui_create_flow_view")["localization_strategy"]["resolver"],
+                Is.EqualTo("auto")
+            );
+        }
+
+        [Test]
+        public void AThrowingCompletionHandlerStillRemovesTheResolver()
+        {
+            _reply = (method, _) => method == "adapty_ui_create_flow_view" ? ViewReply : null;
+
+            try
+            {
+                AdaptyUI.CreateFlowView(
+                    Flow(),
+                    new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
+                        AdaptyUILocalizationStrategy.Custom((_, __) => "pt")
+                    ),
+                    (_, __) => throw new InvalidOperationException("the app's own bug")
+                );
+            }
+            catch (Exception)
+            {
+                // How the SDK reports the app's exception is not what this test is about.
+            }
+
+            Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero);
+        }
+
+        [Test]
+        public void ConcurrentAsksAreAnsweredWithTheirOwnEventIds()
+        {
+            var pt = AdaptyUILocalizationResolvers.Register((_, __) => "pt");
+            var en = AdaptyUILocalizationResolvers.Register((_, __) => "en");
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", pt));
+            Adapty.OnMessage(Ask, AskJson("evt-2", en));
+
+            Assert.That(
+                Answers(),
+                JsonEqualTo(
+                    new[]
+                    {
+                        new JObject { ["event_id"] = "evt-1", ["result"] = "pt" },
+                        new JObject { ["event_id"] = "evt-2", ["result"] = "en" },
+                    }
+                )
+            );
+        }
+
+        [Test]
+        public void AnAskWithoutAnEventIdIsNotAnswered()
+        {
+            var called = false;
+            var id = AdaptyUILocalizationResolvers.Register((_, __) => { called = true; return "pt"; });
+
+            Assert.DoesNotThrow(() => Adapty.OnMessage(Ask, AskJson(null, id)));
+
+            Assert.That(Answers(), Is.Empty);
+            Assert.That(called, Is.False);
+        }
+
+        [Test]
+        public void AMalformedAskIsStillAnswered()
+        {
+            Assert.DoesNotThrow(
+                () => Adapty.OnMessage(Ask, "{\"id\":\"" + Ask + "\",\"event_id\":\"evt-1\"}")
+            );
+
+            Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+        }
+
+        [Test]
+        public void AskingNeedsNoListener()
+        {
+            Adapty.SetEventListener(null);
+            Adapty.SetFlowsEventsListener(null);
+            Adapty.SetSystemRequestsHandler(null);
+            var id = AdaptyUILocalizationResolvers.Register((_, __) => "pt");
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", id));
+
+            Assert.That((string)Answers().Single()["result"], Is.EqualTo("pt"));
+        }
+
+        [Test]
+        public void TheResolversAreClearedForANewPlayModeRun()
+        {
+            AdaptyUILocalizationResolvers.Register((_, __) => "pt");
+
+            AdaptyUILocalizationResolvers.ResetLocalizationResolvers();
+
+            Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero);
+        }
+
+        /// <summary>
+        /// The flow's localization list rides inside <c>ui_schema</c>, which the SDK hands back to
+        /// the create request untouched.
+        /// </summary>
+        [Test]
+        public void TheUiSchemaLocalesReachTheCreateRequestUnchanged()
+        {
+            var json = JObject.Parse(Snapshots.LoadResponse("flow-full"));
+            Assert.That(json["ui_schema"], Is.Not.Null, "the fixture lost its ui_schema");
+            json["ui_schema"]["locales"] = new JArray("en", "pt");
+            json["ui_schema"]["default_locale"] = "en";
+
+            AdaptyUI.CreateFlowView(
+                AdaptyJson.Deserialize<AdaptyFlow>(json.ToString()),
+                (_, __) => { }
+            );
+
+            var schema = Request("adapty_ui_create_flow_view")["flow"]["ui_schema"];
+            Assert.That(schema["locales"], JsonEqualTo(new JArray("en", "pt")));
+            Assert.That((string)schema["default_locale"], Is.EqualTo("en"));
+        }
+    }
+}
+
+#endif

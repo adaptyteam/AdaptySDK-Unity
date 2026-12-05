@@ -101,6 +101,13 @@ namespace AdaptySDK.NextTests
             const BindingFlags Declared =
                 BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly;
 
+            // A delegate's constructor and Invoke family are made by the compiler, with no
+            // declaration to document: what it takes and returns is said on the type itself.
+            if (type.BaseType?.FullName == "System.MulticastDelegate")
+            {
+                yield break;
+            }
+
             foreach (var member in type.GetMembers(Declared))
             {
                 if (member is MethodInfo method && (method.IsSpecialName || method.DeclaringType == typeof(object)))

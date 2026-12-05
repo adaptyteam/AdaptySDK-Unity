@@ -48,6 +48,7 @@ namespace AdaptyExample.SdkHarness.Editor
     <type fullname=""AdaptySDK.AdaptyPlacementFetchPolicy"" preserve=""all"" />
     <type fullname=""AdaptySDK.AdaptyExternalAttributionProvider"" preserve=""all"" />
     <type fullname=""AdaptySDK.AdaptyUICreateFlowViewParameters"" preserve=""all"" />
+    <type fullname=""AdaptySDK.AdaptyUILocalizationStrategy"" preserve=""all"" />
     <type fullname=""AdaptySDK.AdaptyUIDialogConfiguration"" preserve=""all"" />
     <type fullname=""AdaptySDK.AdaptyPurchaseParameters"" preserve=""all"" />
     <type fullname=""AdaptySDK.AdaptyStoreMessageType"" preserve=""all"" />

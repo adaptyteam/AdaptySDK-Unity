@@ -37,6 +37,8 @@ MAPPING = {
     "AdaptyUI.OnboardingMeta": "AdaptyUIOnboardingMeta",
     "AdaptyUI.DialogConfiguration": "AdaptyUIDialogConfiguration",
     "AdaptyUI.UserAction": "AdaptyUIUserAction",
+    # Contract 4.5.0. custom_id has no [DataMember]: AdaptyUI.CreateFlowView adds it per call.
+    "AdaptyUI.LocalizationStrategy": "AdaptyUILocalizationStrategy",
     "AdaptyProfile.AccessLevel": "AdaptyProfile+AccessLevel",
     "AdaptyProfile.NonSubscription": "AdaptyProfile+NonSubscription",
     "AdaptyProfile.Subscription": "AdaptyProfile+Subscription",
