@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using AdaptySDK;
 using UnityEngine;
 
@@ -608,7 +609,13 @@ namespace AdaptyExample
             var customAssets = AdaptyCustomAssetsConfiguration.CreateCustomAssets();
 
             var parameters = new AdaptyUICreateFlowViewParameters()
-                .SetLocale(string.IsNullOrEmpty(locale) ? null : locale)
+                // The demo's locale field may list several, comma-separated, in order of preference.
+                .SetPreferredLocales(
+                    (locale ?? "")
+                        .Split(',')
+                        .Select(l => l.Trim())
+                        .Where(l => l.Length > 0)
+                )
                 .SetPreloadProducts(preloadProducts)
                 .SetCustomTags(
                     new Dictionary<string, string>
