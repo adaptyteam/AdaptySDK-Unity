@@ -18,13 +18,18 @@ namespace AdaptySDK.NextTests
     /// <remarks>
     /// <see cref="TransportTests"/> pins what Unity sends byte for byte in its own snapshots. These
     /// pin something those cannot: that the request carries what another wrapper sends for the
-    /// same call, and that a reply written by someone else decodes. The legacy onboarding calls
-    /// are in <see cref="LegacyOnboardingBridgeContractTests"/>.
+    /// same call, and that a reply written by someone else decodes into every public member it
+    /// fills. Decoded values are compared with the sample rather than with literals, so a refresh
+    /// of the fixtures needs no edit here. The legacy onboarding calls are in
+    /// <see cref="LegacyOnboardingBridgeContractTests"/>.
     ///
-    /// So far this covers the flow, installation status and activation-state calls and the legacy
-    /// onboarding ones: the methods that had no transport test of their own. Every RN module is
-    /// imported under <c>Fixtures/bridge/</c>, but profile, purchase, configuration, events and the
-    /// rest are not yet played by any test here.
+    /// Requests that are nothing but the sample are matched exactly; the partial match is kept for
+    /// the one request where Unity adds a key of its own. So far this plays get_flow,
+    /// get_flow_for_default_audience, get_current_installation_status and is_activated, and the
+    /// legacy onboarding calls: 21 of the 109 imported samples. Every RN module is imported under
+    /// <c>Fixtures/bridge/</c>, but the rest of flow (log_show_flow, get_paywall_products, web
+    /// paywalls), every flow view method in ui-methods, most of activation, and profile, purchase,
+    /// configuration, events and the remaining modules are not played by any test yet.
     /// </remarks>
     [TestFixture]
     public class BridgeContractTests
@@ -40,7 +45,8 @@ namespace AdaptySDK.NextTests
         [Test]
         public void GetFlowSendsTheRequestAndDecodesTheFlow()
         {
-            _bridge.Reply("get_flow", BridgeSamples.Json("flow", "GET_FLOW_RESPONSE"));
+            var reply = BridgeSamples.Get("flow", "GET_FLOW_RESPONSE");
+            _bridge.Reply("get_flow", reply.ToString());
 
             AdaptyFlow flow = null;
             AdaptyError error = null;
@@ -49,12 +55,8 @@ namespace AdaptySDK.NextTests
             // The short overload sends no fetch policy and no timeout, as RN's sample does not.
             _bridge.AssertSentExactly("get_flow", BridgeSamples.Get("flow", "GET_FLOW_REQUEST"));
             Assert.That(error, Is.Null);
-            Assert.That(flow, Is.Not.Null);
-            Assert.That(flow.InstanceIdentity, Is.EqualTo("flow_test_placement"));
-            Assert.That(flow.VariationId, Is.EqualTo("variation_123"));
-            Assert.That(flow.Placement.Id, Is.EqualTo("test_placement"));
-            Assert.That(flow.Placement.AudienceName, Is.EqualTo("all_users"));
-            Assert.That(flow.Paywalls, Has.Count.EqualTo(1));
+            AssertFlowMatchesSample(flow, reply["success"]);
+            Assert.That((string)reply["success"]["variation_name"], Is.Not.Null, "the sample should carry the optional variation_name");
         }
 
         [Test]
@@ -74,35 +76,40 @@ namespace AdaptySDK.NextTests
         [Test]
         public void GetFlowForDefaultAudienceSendsTheRequestAndDecodesTheFlow()
         {
-            _bridge.Reply("get_flow_for_default_audience", BridgeSamples.Json("flow", "GET_FLOW_FOR_DEFAULT_AUDIENCE_RESPONSE"));
+            var reply = BridgeSamples.Get("flow", "GET_FLOW_FOR_DEFAULT_AUDIENCE_RESPONSE");
+            _bridge.Reply("get_flow_for_default_audience", reply.ToString());
 
             AdaptyFlow flow = null;
             AdaptyError error = null;
             Adapty.GetFlowForDefaultAudience("test_placement_default", (value, e) => (flow, error) = (value, e));
 
-            _bridge.AssertSent("get_flow_for_default_audience", BridgeSamples.Get("flow", "GET_FLOW_FOR_DEFAULT_AUDIENCE_REQUEST"));
+            _bridge.AssertSentExactly(
+                "get_flow_for_default_audience",
+                BridgeSamples.Get("flow", "GET_FLOW_FOR_DEFAULT_AUDIENCE_REQUEST")
+            );
             Assert.That(error, Is.Null);
-            Assert.That(flow, Is.Not.Null);
-            Assert.That(flow.InstanceIdentity, Is.EqualTo("flow_default_audience"));
-            Assert.That(flow.VariationId, Is.EqualTo("default_variation_123"));
-            Assert.That(flow.Placement.Id, Is.EqualTo("test_placement_default"));
-            Assert.That(flow.Placement.AudienceName, Is.EqualTo("default_audience"));
-            Assert.That(flow.Paywalls, Has.Count.EqualTo(1));
+            // This reply has no variation_name: together with the get_flow case, the optional key is
+            // pinned both ways, present and absent.
+            Assert.That(reply["success"]["variation_name"], Is.Null, "the sample should leave out variation_name");
+            AssertFlowMatchesSample(flow, reply["success"]);
         }
 
         [Test]
-        public void GetFlowForDefaultAudienceSendsTheFetchPolicy()
+        public void GetFlowForDefaultAudienceSendsTheFetchPolicyWithItsMaxAge()
         {
             _bridge.Reply("get_flow_for_default_audience", BridgeSamples.Json("flow", "GET_FLOW_FOR_DEFAULT_AUDIENCE_RESPONSE"));
 
             Adapty.GetFlowForDefaultAudience(
                 "test_placement_default",
-                AdaptyPlacementFetchPolicy.ReturnCacheDataElseLoad,
+                AdaptyPlacementFetchPolicy.ReturnCacheDataIfNotExpiredElseLoad(TimeSpan.FromMinutes(5)),
                 (_, __) => { }
             );
 
-            var request = _bridge.LastRequest();
-            Assert.That((string)request["fetch_policy"]["type"], Is.EqualTo("return_cache_data_else_load"));
+            var sample = BridgeSamples.Get("flow", "GET_FLOW_FOR_DEFAULT_AUDIENCE_REQUEST");
+            sample["fetch_policy"] = Newtonsoft.Json.Linq.JObject.Parse(
+                "{\"type\":\"return_cache_data_if_not_expired_else_load\",\"max_age\":300}"
+            );
+            _bridge.AssertSentExactly("get_flow_for_default_audience", sample);
         }
 
         [Test]
@@ -124,24 +131,29 @@ namespace AdaptySDK.NextTests
         [Test]
         public void DeterminedInstallationStatusCarriesItsDetails()
         {
-            _bridge.Reply(
-                "get_current_installation_status",
-                BridgeSamples.Json("installation", "GET_CURRENT_INSTALLATION_STATUS_RESPONSE_DETERMINED")
-            );
+            var reply = BridgeSamples.Get("installation", "GET_CURRENT_INSTALLATION_STATUS_RESPONSE_DETERMINED");
+            _bridge.Reply("get_current_installation_status", reply.ToString());
 
             AdaptyInstallationStatus status = null;
             AdaptyError error = null;
             Adapty.GetCurrentInstallationStatus((value, e) => (status, error) = (value, e));
 
+            var details = reply["success"]["details"];
             Assert.That(error, Is.Null);
             Assert.That(status.Status, Is.EqualTo(AdaptyInstallationStatusType.Determined));
             Assert.That(status.Details, Is.Not.Null);
-            Assert.That(status.Details.InstallId, Is.EqualTo("install_abc123"));
-            Assert.That(status.Details.AppLaunchCount, Is.EqualTo(42));
-            Assert.That(status.Details.Payload, Is.EqualTo("test_payload_data"));
+            Assert.That(status.Details.InstallId, Is.EqualTo((string)details["install_id"]));
+            Assert.That(status.Details.AppLaunchCount, Is.EqualTo((long)details["app_launch_count"]));
+            Assert.That(status.Details.Payload, Is.EqualTo((string)details["payload"]));
             Assert.That(
                 status.Details.InstallTime.ToUniversalTime(),
-                Is.EqualTo(new DateTime(2024, 1, 15, 10, 30, 0, DateTimeKind.Utc))
+                Is.EqualTo(
+                    DateTime.Parse(
+                        (string)details["install_time"],
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal
+                    )
+                )
             );
         }
 
@@ -173,6 +185,53 @@ namespace AdaptySDK.NextTests
             _bridge.AssertSentExactly("is_activated", BridgeSamples.Get("activation", "IS_ACTIVATED_REQUEST"));
             Assert.That(error, Is.Null);
             Assert.That(activated, Is.EqualTo(expected));
+        }
+
+        /// <summary>
+        /// Every public member a flow reply fills, against the reply itself: optional ones too,
+        /// since the strict decoder rejects a missing required key but turns a renamed optional
+        /// one into a silent null.
+        /// </summary>
+        internal static void AssertFlowMatchesSample(AdaptyFlow flow, Newtonsoft.Json.Linq.JToken sample)
+        {
+            Assert.That(flow, Is.Not.Null);
+            AssertPlacementMatchesSample(flow.Placement, sample["placement"]);
+            Assert.That(flow.InstanceIdentity, Is.EqualTo((string)sample["flow_id"]));
+            Assert.That(flow.Name, Is.EqualTo((string)sample["flow_name"]));
+            Assert.That(flow.VariationId, Is.EqualTo((string)sample["variation_id"]));
+            Assert.That(flow.VariationName, Is.EqualTo((string)sample["variation_name"]));
+
+            var variations = (Newtonsoft.Json.Linq.JArray)sample["variations"];
+            Assert.That(flow.Paywalls, Has.Count.EqualTo(variations.Count));
+            for (var i = 0; i < variations.Count; i++)
+            {
+                var paywall = flow.Paywalls[i];
+                var expected = variations[i];
+                AssertPlacementMatchesSample(paywall.Placement, expected["placement"]);
+                Assert.That(paywall.InstanceIdentity, Is.EqualTo((string)expected["paywall_id"]));
+                Assert.That(paywall.Name, Is.EqualTo((string)expected["paywall_name"]));
+                Assert.That(paywall.VariationId, Is.EqualTo((string)expected["variation_id"]));
+
+                var products = (Newtonsoft.Json.Linq.JArray)expected["products"];
+                Assert.That(paywall.ProductIdentifiers, Has.Count.EqualTo(products.Count));
+                for (var j = 0; j < products.Count; j++)
+                {
+                    var product = paywall.ProductIdentifiers[j];
+                    Assert.That(product.VendorProductId, Is.EqualTo((string)products[j]["vendor_product_id"]));
+                    Assert.That(product._AdaptyProductId, Is.EqualTo((string)products[j]["adapty_product_id"]));
+                    Assert.That(product.BasePlanId, Is.EqualTo((string)products[j]["base_plan_id"]));
+                }
+            }
+        }
+
+        internal static void AssertPlacementMatchesSample(AdaptyPlacement placement, Newtonsoft.Json.Linq.JToken sample)
+        {
+            Assert.That(placement, Is.Not.Null);
+            Assert.That(placement.Id, Is.EqualTo((string)sample["developer_id"]));
+            Assert.That(placement.AudienceName, Is.EqualTo((string)sample["audience_name"]));
+            Assert.That(placement.Revision, Is.EqualTo((long)sample["revision"]));
+            Assert.That(placement.ABTestName, Is.EqualTo((string)sample["ab_test_name"]));
+            Assert.That(placement.PlacementAudienceVersionId, Is.EqualTo((string)sample["placement_audience_version_id"]));
         }
 
         internal static void AssertMatchesSampleError(AdaptyError error, Newtonsoft.Json.Linq.JToken sample)
@@ -238,6 +297,7 @@ namespace AdaptySDK.NextTests
             Assert.That(_calls, Is.Not.Empty, "nothing reached the bridge");
             var (sentMethod, request) = _calls[_calls.Count - 1];
             Assert.That(sentMethod, Is.EqualTo(method));
+            Assert.That((string)sample["method"], Is.EqualTo(method), "the sample is for another method");
             BridgeSamples.AssertRequestEquals(sample, request);
         }
     }

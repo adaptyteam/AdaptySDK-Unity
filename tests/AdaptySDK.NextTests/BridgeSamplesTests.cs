@@ -49,6 +49,24 @@ namespace AdaptySDK.NextTests
             Assert.That(Differences("{\"a\":1}", "{}", exact: true), Is.EqualTo(new[] { "$.a: missing" }));
         }
 
+        [TestCase("{\"n\":\"5\"}", "{\"n\":5}")]
+        [TestCase("{\"n\":5}", "{\"n\":\"5\"}")]
+        [TestCase("{\"n\":true}", "{\"n\":\"true\"}")]
+        [TestCase("{\"n\":{\"a\":1}}", "{\"n\":1}")]
+        [TestCase("{\"n\":1}", "{\"n\":{\"a\":1}}")]
+        [TestCase("{\"n\":[1]}", "{\"n\":1}")]
+        [TestCase("{\"n\":null}", "{\"n\":0}")]
+        public void ValuesOfDifferentKindsDoNotMatch(string sample, string sent) =>
+            Assert.That(Differences(sample, sent, exact: false), Has.Count.EqualTo(1));
+
+        [Test]
+        public void NullIsNotTheSameAsAMissingKey()
+        {
+            Assert.That(Differences("{\"a\":null}", "{}", exact: false), Is.EqualTo(new[] { "$.a: missing" }));
+            Assert.That(Differences("{}", "{\"a\":null}", exact: true), Has.Count.EqualTo(1));
+            Assert.That(Differences("{\"a\":null}", "{\"a\":null}", exact: true), Is.Empty);
+        }
+
         [Test]
         public void ArraysMustHaveTheSameLength() =>
             Assert.That(Differences("{\"a\":[1,2]}", "{\"a\":[1,2,3]}", exact: false), Has.Count.EqualTo(1));
