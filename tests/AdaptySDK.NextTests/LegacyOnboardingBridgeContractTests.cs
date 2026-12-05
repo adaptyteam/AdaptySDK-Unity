@@ -14,11 +14,12 @@ namespace AdaptySDK.NextTests
     /// get_onboarding and the onboarding view methods, against Unity's deprecated API.
     /// </summary>
     /// <remarks>
-    /// Unity's defaults differ from RN's in two places, so these tests pass every argument rather
-    /// than pin a default: the short <c>GetOnboarding</c> overload sends no load_timeout and no
-    /// fetch_policy (RN sends 5 seconds and reload_revalidating_cache_data), and
-    /// <c>CreateOnboardingView</c> has no default presentation at all (RN defaults to
-    /// browser_in_app).
+    /// Unity's defaults differ from RN's in two places. The short <c>GetOnboarding</c> overload
+    /// sends no load_timeout and no fetch_policy, where RN sends 5 seconds and
+    /// reload_revalidating_cache_data; the short <c>CreateOnboardingView</c> overload opens links in
+    /// the external browser (browser_out_app), where RN defaults to browser_in_app. The sample
+    /// tests pass every argument, so they match RN's request; the two <c>...DefaultsDifferFromRN</c>
+    /// tests pin Unity's own defaults, so changing either is a decision rather than an accident.
     /// </remarks>
     [TestFixture]
     [Obsolete("Covers the legacy onboarding API, which is deprecated in favor of Flows.")]
@@ -78,6 +79,19 @@ namespace AdaptySDK.NextTests
         }
 
         [Test]
+        public void ShortGetOnboardingDefaultsDifferFromRN()
+        {
+            _bridge.Reply("get_onboarding", BridgeSamples.Json(Module, "GET_ONBOARDING_RESPONSE"));
+
+            Adapty.GetOnboarding("test_onboarding_placement", (_, __) => { });
+
+            var request = _bridge.LastRequest();
+            Assert.That((string)request["placement_id"], Is.EqualTo("test_onboarding_placement"));
+            Assert.That(request.ContainsKey("load_timeout"), Is.False, "RN sends 5 seconds here; Unity sends none");
+            Assert.That(request.ContainsKey("fetch_policy"), Is.False, "RN sends reload_revalidating_cache_data here; Unity sends none");
+        }
+
+        [Test]
         public void GetOnboardingForDefaultAudienceSendsTheRequest()
         {
             _bridge.Reply("get_onboarding_for_default_audience", BridgeSamples.Json(Module, "GET_ONBOARDING_RESPONSE"));
@@ -123,6 +137,26 @@ namespace AdaptySDK.NextTests
             Assert.That(view.Id, Is.EqualTo("mock_onboarding_view_789"));
             Assert.That(view.PlacementId, Is.EqualTo("test_onboarding_placement"));
             Assert.That(view.PaywallVariationId, Is.EqualTo("onboarding_variation_456"));
+        }
+
+        [Test]
+        public void ShortCreateOnboardingViewDefaultsDifferFromRN()
+        {
+            var requestSample = BridgeSamples.Get(UiModule, "ADAPTY_UI_CREATE_ONBOARDING_VIEW_REQUEST");
+            var onboarding = AdaptyJson.Deserialize<AdaptyOnboarding>(requestSample["onboarding"].ToString());
+            _bridge.Reply(
+                "adapty_ui_create_onboarding_view",
+                BridgeSamples.Json(UiModule, "ADAPTY_UI_CREATE_ONBOARDING_VIEW_RESPONSE")
+            );
+
+            AdaptyUI.CreateOnboardingView(onboarding, (_, __) => { });
+
+            Assert.That((string)requestSample["external_urls_presentation"], Is.EqualTo("browser_in_app"));
+            Assert.That(
+                (string)_bridge.LastRequest()["external_urls_presentation"],
+                Is.EqualTo("browser_out_app"),
+                "RN defaults to browser_in_app; Unity's short overload to the external browser"
+            );
         }
 
         [Test]

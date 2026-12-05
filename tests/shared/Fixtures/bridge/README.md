@@ -6,8 +6,14 @@ module, and its value is the wire JSON the RN tests send to or receive from the 
 
 `BridgeSamples` (`tests/shared/BridgeSamples.cs`) loads them, and `BridgeContractTests` and
 `LegacyOnboardingBridgeContractTests` play them through `AdaptyNoop.Handler`: the request sample
-is matched against what Unity sends (keys the sample names must be there with the same value;
-extra keys Unity sends are allowed), and the reply sample is decoded by Unity's strict decoder.
+is matched against what Unity sends, and the reply sample is decoded by Unity's strict decoder.
+The match is partial by default, as RN's `expectNativeCall` is (keys the sample names must be
+there with the same value; extra keys Unity sends are allowed), and exact for a request that is
+nothing but the sample, such as `is_activated`.
+
+Every RN module is imported here so the next tests need no import step, but not every sample is
+played yet: so far only `flow`, `installation`, `activation`, `onboarding` and the onboarding
+part of `ui-methods`. A module no test reads is not evidence that Unity matches it.
 
 ## Source
 
@@ -21,7 +27,9 @@ extra keys Unity sends are allowed), and the reply sample is decoded by Unity's 
 ## Refreshing
 
 Do not edit these files by hand. Regenerate them from a checkout of the RN SDK, then review the
-diff and record the new commit above:
+diff and record the new commit above. The script leaves the folder holding exactly the modules it
+was given, deleting the JSON of a module RN has removed, and fails instead of writing a file when
+an `export const` does not come out as a key:
 
 ```sh
 RN=path/to/AdaptySDK-React-Native/src/__tests__/integration
