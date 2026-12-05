@@ -1,0 +1,22 @@
+{
+  "PRESENT_CODE_REDEMPTION_SHEET_REQUEST": {
+    "method": "present_code_redemption_sheet"
+  },
+  "PRESENT_CODE_REDEMPTION_SHEET_RESPONSE": {
+    "success": true
+  },
+  "UPDATE_COLLECTING_REFUND_DATA_CONSENT_REQUEST": {
+    "method": "update_collecting_refund_data_consent",
+    "consent": true
+  },
+  "UPDATE_COLLECTING_REFUND_DATA_CONSENT_RESPONSE_SUCCESS": {
+    "success": true
+  },
+  "UPDATE_REFUND_PREFERENCE_REQUEST": {
+    "method": "update_refund_preference",
+    "refund_preference": "grant"
+  },
+  "UPDATE_REFUND_PREFERENCE_RESPONSE_SUCCESS": {
+    "success": true
+  }
+}

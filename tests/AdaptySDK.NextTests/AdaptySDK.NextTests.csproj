@@ -65,6 +65,7 @@
     <Compile Include="$(Shared)/Snapshots.cs" LinkBase="Shared" />
     <Compile Include="$(Shared)/UnityStubs.cs" LinkBase="Shared" />
     <Compile Include="$(Shared)/Samples.cs" LinkBase="Shared" />
+    <Compile Include="$(Shared)/BridgeSamples.cs" LinkBase="Shared" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,53 @@
+{
+  "ACTIVATE_REQUEST_MINIMAL": {
+    "method": "activate",
+    "configuration": {
+      "api_key": "test_api_key_12345"
+    }
+  },
+  "ACTIVATE_REQUEST_WITH_LOG_LEVEL": {
+    "method": "activate",
+    "configuration": {
+      "api_key": "test_api_key_12345",
+      "log_level": "error"
+    }
+  },
+  "ACTIVATE_REQUEST_WITH_CUSTOMER_USER_ID": {
+    "method": "activate",
+    "configuration": {
+      "api_key": "test_api_key_12345",
+      "customer_user_id": "user_123",
+      "log_level": "error"
+    }
+  },
+  "ACTIVATE_REQUEST_FULL": {
+    "method": "activate",
+    "configuration": {
+      "api_key": "test_api_key_12345",
+      "customer_user_id": "user_123",
+      "observer_mode": false,
+      "server_cluster": "default",
+      "log_level": "verbose",
+      "ip_address_collection_disabled": false
+    }
+  },
+  "ACTIVATE_RESPONSE_SUCCESS": {
+    "success": true
+  },
+  "ACTIVATE_RESPONSE_ERROR": {
+    "error": {
+      "adapty_code": 2002,
+      "message": "Invalid API key",
+      "detail": "The provided API key is not valid"
+    }
+  },
+  "IS_ACTIVATED_REQUEST": {
+    "method": "is_activated"
+  },
+  "IS_ACTIVATED_RESPONSE_TRUE": {
+    "success": true
+  },
+  "IS_ACTIVATED_RESPONSE_FALSE": {
+    "success": false
+  }
+}
