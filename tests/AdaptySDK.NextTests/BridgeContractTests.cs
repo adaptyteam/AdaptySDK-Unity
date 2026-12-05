@@ -11,15 +11,20 @@ using NUnit.Framework;
 namespace AdaptySDK.NextTests
 {
     /// <summary>
-    /// The React Native SDK's bridge contract tests, ported: each public method against the RN
-    /// sample of its request and of its reply, exchanged through <see cref="AdaptyNoop.Handler"/>
-    /// the way RN exchanges them through its mocked native module.
+    /// The React Native SDK's bridge contract tests, ported: a public method against the RN sample
+    /// of its request and of its reply, exchanged through <see cref="AdaptyNoop.Handler"/> the way
+    /// RN exchanges them through its mocked native module.
     /// </summary>
     /// <remarks>
     /// <see cref="TransportTests"/> pins what Unity sends byte for byte in its own snapshots. These
     /// pin something those cannot: that the request carries what another wrapper sends for the
     /// same call, and that a reply written by someone else decodes. The legacy onboarding calls
     /// are in <see cref="LegacyOnboardingBridgeContractTests"/>.
+    ///
+    /// So far this covers the flow, installation status and activation-state calls and the legacy
+    /// onboarding ones: the methods that had no transport test of their own. Every RN module is
+    /// imported under <c>Fixtures/bridge/</c>, but profile, purchase, configuration, events and the
+    /// rest are not yet played by any test here.
     /// </remarks>
     [TestFixture]
     public class BridgeContractTests
@@ -31,6 +36,40 @@ namespace AdaptySDK.NextTests
 
         [TearDown]
         public void TearDown() => BridgeRecorder.Uninstall();
+
+        [Test]
+        public void GetFlowSendsTheRequestAndDecodesTheFlow()
+        {
+            _bridge.Reply("get_flow", BridgeSamples.Json("flow", "GET_FLOW_RESPONSE"));
+
+            AdaptyFlow flow = null;
+            AdaptyError error = null;
+            Adapty.GetFlow("test_placement", (value, e) => (flow, error) = (value, e));
+
+            // The short overload sends no fetch policy and no timeout, as RN's sample does not.
+            _bridge.AssertSentExactly("get_flow", BridgeSamples.Get("flow", "GET_FLOW_REQUEST"));
+            Assert.That(error, Is.Null);
+            Assert.That(flow, Is.Not.Null);
+            Assert.That(flow.InstanceIdentity, Is.EqualTo("flow_test_placement"));
+            Assert.That(flow.VariationId, Is.EqualTo("variation_123"));
+            Assert.That(flow.Placement.Id, Is.EqualTo("test_placement"));
+            Assert.That(flow.Placement.AudienceName, Is.EqualTo("all_users"));
+            Assert.That(flow.Paywalls, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void GetFlowErrorReplyIsMappedToAnAdaptyError()
+        {
+            var sample = BridgeSamples.Get("flow", "GET_FLOW_RESPONSE_ERROR");
+            _bridge.Reply("get_flow", sample.ToString());
+
+            AdaptyFlow flow = null;
+            AdaptyError error = null;
+            Adapty.GetFlow("test_placement", (value, e) => (flow, error) = (value, e));
+
+            Assert.That(flow, Is.Null);
+            AssertMatchesSampleError(error, sample);
+        }
 
         [Test]
         public void GetFlowForDefaultAudienceSendsTheRequestAndDecodesTheFlow()
@@ -67,20 +106,6 @@ namespace AdaptySDK.NextTests
         }
 
         [Test]
-        public void GetFlowErrorReplyIsMappedToAnAdaptyError()
-        {
-            var sample = BridgeSamples.Get("flow", "GET_FLOW_RESPONSE_ERROR");
-            _bridge.Reply("get_flow_for_default_audience", sample.ToString());
-
-            AdaptyFlow flow = null;
-            AdaptyError error = null;
-            Adapty.GetFlowForDefaultAudience("test_placement_default", (value, e) => (flow, error) = (value, e));
-
-            Assert.That(flow, Is.Null);
-            AssertMatchesSampleError(error, sample);
-        }
-
-        [Test]
         public void GetCurrentInstallationStatusSendsTheBareRequest()
         {
             _bridge.Reply(
@@ -90,7 +115,7 @@ namespace AdaptySDK.NextTests
 
             Adapty.GetCurrentInstallationStatus((_, __) => { });
 
-            _bridge.AssertSent(
+            _bridge.AssertSentExactly(
                 "get_current_installation_status",
                 BridgeSamples.Get("installation", "GET_CURRENT_INSTALLATION_STATUS_REQUEST")
             );
@@ -145,7 +170,7 @@ namespace AdaptySDK.NextTests
             AdaptyError error = null;
             Adapty.IsActivated((value, e) => (activated, error) = (value, e));
 
-            _bridge.AssertSent("is_activated", BridgeSamples.Get("activation", "IS_ACTIVATED_REQUEST"));
+            _bridge.AssertSentExactly("is_activated", BridgeSamples.Get("activation", "IS_ACTIVATED_REQUEST"));
             Assert.That(error, Is.Null);
             Assert.That(activated, Is.EqualTo(expected));
         }
@@ -202,6 +227,18 @@ namespace AdaptySDK.NextTests
             Assert.That(sentMethod, Is.EqualTo(method));
             Assert.That((string)sample["method"], Is.EqualTo(method), "the sample is for another method");
             BridgeSamples.AssertRequestContains(sample, request);
+        }
+
+        /// <summary>
+        /// The last call went to <paramref name="method"/> and its request is the sample, with no
+        /// key the sample lacks.
+        /// </summary>
+        public void AssertSentExactly(string method, Newtonsoft.Json.Linq.JToken sample)
+        {
+            Assert.That(_calls, Is.Not.Empty, "nothing reached the bridge");
+            var (sentMethod, request) = _calls[_calls.Count - 1];
+            Assert.That(sentMethod, Is.EqualTo(method));
+            BridgeSamples.AssertRequestEquals(sample, request);
         }
     }
 }
