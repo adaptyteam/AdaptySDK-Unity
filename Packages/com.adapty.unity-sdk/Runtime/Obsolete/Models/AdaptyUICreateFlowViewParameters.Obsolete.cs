@@ -18,9 +18,6 @@ namespace AdaptySDK
         /// </summary>
         /// <param name="locale">The localization to render the flow with, such as "en" or "es".</param>
         [System.Obsolete("Use SetPreferredLocales: a flow localization is now chosen from a list of preferred locales, and none builds the view in the flow's default localization.", true)]
-        public AdaptyUICreateFlowViewParameters SetLocale(string locale) =>
-            SetPreferredLocales(
-                string.IsNullOrWhiteSpace(locale) ? new string[0] : new[] { locale }
-            );
+        public AdaptyUICreateFlowViewParameters SetLocale(string locale) => SetPreferredLocales(locale);
     }
 }
