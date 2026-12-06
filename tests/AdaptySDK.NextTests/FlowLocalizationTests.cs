@@ -353,6 +353,12 @@ namespace AdaptySDK.NextTests
                 );
                 Assert.That(view?.Locale, Is.EqualTo("pt"));
                 Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero, "not removed on completion");
+                Assert.That(_log.ToString(), Does.Not.Contain("WARN").And.Not.Contain("ERROR"), "a valid answer is not a bug");
+                Assert.That(
+                    seenPreferred,
+                    Is.Not.InstanceOf<List<string>>(),
+                    "the resolver must not get the SDK's own list"
+                );
             });
         }
 
@@ -362,6 +368,11 @@ namespace AdaptySDK.NextTests
             Adapty.OnMessage(Ask, AskJson("evt-1", "nobody"));
 
             Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+            Assert.That(
+                _log.ToString(),
+                Does.Not.Contain("WARN").And.Not.Contain("ERROR"),
+                "an ask after the create completed is normal, not a bug"
+            );
         }
 
         [Test]
@@ -483,6 +494,44 @@ namespace AdaptySDK.NextTests
 
             Assert.That(called, Is.False, "preferred_locales is required in the contract");
             Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+        }
+
+        [Test]
+        public void AnAskWithoutLocalesIsAnsweredWithoutAResult()
+        {
+            var called = false;
+            var id = AdaptyUILocalizationResolvers.Register((_, __) => { called = true; return "pt"; });
+            var ask = JObject.Parse(AskJson("evt-1", id));
+            ask.Remove("locales");
+
+            Adapty.OnMessage(Ask, ask.ToString());
+
+            Assert.That(called, Is.False, "locales is required in the contract");
+            Assert.That(Answers(), JsonEqualTo(new[] { new JObject { ["event_id"] = "evt-1" } }));
+        }
+
+        [Test]
+        public void TheSourceKeepsItsOwnCopyOfTheLocales()
+        {
+            var locales = new List<string> { "en", "pt" };
+            var source = new AdaptyUILocalizationSource(locales, "en");
+            locales.Add("de");
+
+            Assert.That(source.Locales, Is.EqualTo(new[] { "en", "pt" }));
+            Assert.That(source.Locales, Is.Not.InstanceOf<List<string>>());
+        }
+
+        [Test]
+        public void AFailedAnswerIsLogged()
+        {
+            _reply = (method, _) =>
+                method == Answer ? "{\"error\":{\"adapty_code\":3001,\"message\":\"no such event\"}}" : null;
+            var id = AdaptyUILocalizationResolvers.Register((_, __) => "pt");
+
+            Adapty.OnMessage(Ask, AskJson("evt-1", id));
+
+            Assert.That(Answers(), Has.Count.EqualTo(1));
+            Assert.That(_log.ToString(), Does.Contain("ERROR").And.Contain(Answer));
         }
 
         [Test]

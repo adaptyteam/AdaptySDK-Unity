@@ -12,8 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   requested in `en`. To keep that, call `SetPreferredLocales("en")`.
 - `AdaptyUICreateFlowViewParameters.SetLocale` and `Locale` fail the build with a message that
   points to `SetPreferredLocales`, as the old locale API of the native SDKs 4.6 does.
-  `SetLocale("es")` becomes `SetPreferredLocales("es")`; with a `string` variable, null or blank
-  means no preferred locale, as it did for `SetLocale`.
+  `SetLocale("es")` becomes `SetPreferredLocales("es")`. A `string` variable can be passed as it
+  is: null or blank means no preferred locale, so the flow's default localization (in 4.4,
+  `SetLocale(null)` requested `en`). A literal `SetPreferredLocales(null)` is ambiguous and does
+  not compile; call `SetPreferredLocales()` for none.
 
 ### Added
 
