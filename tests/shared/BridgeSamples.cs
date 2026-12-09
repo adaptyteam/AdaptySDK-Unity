@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Newtonsoft.Json;
@@ -44,6 +45,24 @@ namespace AdaptySDK.TestSupport
             Assert.That(sample, Is.Not.Null, $"no sample '{name}' in Fixtures/bridge/{module}.json");
             return sample.DeepClone();
         }
+
+        /// <summary>
+        /// The imported modules, by file name without <c>.json</c>, in a stable order.
+        /// </summary>
+        public static IReadOnlyList<string> ModuleNames() =>
+            Directory.EnumerateFiles(BridgeDirectory, "*.json")
+                .Select(Path.GetFileNameWithoutExtension)
+                .OrderBy(name => name, System.StringComparer.Ordinal)
+                .ToList();
+
+        /// <summary>
+        /// Every sample of a module, by its RN constant name, in file order.
+        /// </summary>
+        public static IReadOnlyList<KeyValuePair<string, JToken>> All(string module) =>
+            ((JObject)Parse(File.ReadAllText(Path.Combine(BridgeDirectory, module + ".json"))))
+                .Properties()
+                .Select(p => new KeyValuePair<string, JToken>(p.Name, p.Value))
+                .ToList();
 
         /// <summary>
         /// A sample as the JSON text the native side would hand back.

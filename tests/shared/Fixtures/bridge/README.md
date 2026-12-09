@@ -4,27 +4,49 @@ These files are the React Native SDK's bridge samples, converted from TypeScript
 file is one RN sample module; each top-level key is the name of the exported constant in that
 module, and its value is the wire JSON the RN tests send to or receive from the native side.
 
-`BridgeSamples` (`tests/shared/BridgeSamples.cs`) loads them, and `BridgeContractTests` and
-`LegacyOnboardingBridgeContractTests` play them through `AdaptyNoop.Handler`: the request sample
+`BridgeSamples` (`tests/shared/BridgeSamples.cs`) loads them, and the `*BridgeContractTests`
+fixtures play them through `AdaptyNoop.Handler`, one fixture per area: `BridgeContractTests`
+(get_flow, installation status, is_activated), `AccountBridgeContractTests`,
+`PurchaseBridgeContractTests`, `FlowBridgeContractTests`, `FlowViewBridgeContractTests`,
+`StoreBridgeContractTests`, `LegacyOnboardingBridgeContractTests`, and `EventBridgeContractTests`
+for the event samples, delivered through the dispatcher to the app's listener. The request sample
 is matched against what Unity sends, and the reply sample is decoded by Unity's strict decoder.
-The match is partial by default, as RN's `expectNativeCall` is (keys the sample names must be
-there with the same value; extra keys Unity sends are allowed), and exact for a request that is
-nothing but the sample, such as `is_activated`.
+Most requests are matched exactly; a partial match (keys the sample names must be there with the
+same value, as RN's `expectNativeCall` checks) is kept for `activate`, whose configuration Unity
+fills with more keys than RN's sample, and for the legacy `adapty_ui_create_onboarding_view`. Where Unity's request differs from the sample by design,
+the test says why next to the adjustment: a flow carries `is_tracking_purchases: false` and
+`remote_configs: []`, the contract default and an empty list; `set_fallback` sends no path in the
+Editor; `set_integration_identifiers` sends one key per call; `adapty_ui_send_app_message` makes
+its own `message_id`.
 
-Every RN module is imported here so the next tests need no import step, but most samples are not
-played yet: 21 of 109. Played so far are `get_flow` and `get_flow_for_default_audience` (5 of the
-14 samples in `flow`), `get_current_installation_status` (`installation`), `is_activated` (3 of
-the 9 in `activation`), `get_onboarding` and `get_onboarding_for_default_audience`
-(`onboarding`), and the onboarding view methods (6 of the 23 in `ui-methods`; no flow view method
-yet). A sample no test reads is not evidence that Unity matches it.
+106 of the 109 samples are played. The other three have nothing in Unity to play them:
+`SET_FALLBACK_REQUEST_WITH_ASSET_ID` (Unity's `SetFallback` takes a file name and sends a path on
+every platform), and the replies `ADAPTY_UI_OPEN_URL_RESPONSE_SUCCESS` and
+`ADAPTY_UI_REQUEST_APP_REVIEW_RESPONSE_SUCCESS`, which answer requests RN has no sample for. All
+109 are still validated against the contract below.
 
-Nothing yet checks the samples themselves against `cross_platform.yaml`; that is planned beside a
-coverage gate for unplayed samples.
+Two gates sit beside the contract tests:
+
+- `BridgeSchemaTests` validates every sample against `cross_platform.yaml` as JSON Schema 2020-12:
+  a request by its `method`, an event by its `id`, a reply by the request sample it answers. Seven
+  RN samples do not conform today (dates without fractional seconds, missing required profile
+  fields, a non-UUID `app_account_token`, and the promoted-purchase event); they are listed with
+  the reason, and an entry fails once it conforms so the list only shrinks. Six are RN's to fix.
+  The promoted-purchase event is the contract's: it is iOS-only, but `AdaptyProduct.Subscription`
+  requires Android-only keys too, so no real payload can conform.
+- `BridgeCoverageTests` is the counterpart of RN's `scripts/check-bridge-api-test-coverage.js`:
+  every request method in the contract is played by a contract test or listed as a known gap
+  (`NotYetPlayed`, with an RN sample, or `NoRnSample`). A new contract method fails until it is
+  one or the other, and a gap entry fails once it is played. Unlike RN's script, a method counts
+  only once a test plays it, not once a sample exists. Every method with an RN request sample is
+  played, so `NotYetPlayed` is empty; `NoRnSample` holds the nine RN has no sample for.
 
 Some request samples carry a model of their own rather than the one a reply sample gives
 (`LOG_SHOW_FLOW_REQUEST` and `ADAPTY_UI_CREATE_FLOW_VIEW_REQUEST` hold a flow with `products: []`
 and no `ui_schema`). Build a round trip from the model inside the request sample, as the
-create-onboarding-view test does, not from a reply.
+flow and flow view tests do, not from a reply. For a product, which RN's request samples carry
+only the request keys of, `BridgeExpect.Model` lays the sample over one of Unity's full response
+fixtures.
 
 ## Source
 
