@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<projectSettings>
+  <projectSetting name="Google.IOSResolver.AllowEmptyPodfileGeneration" value="False" />
+</projectSettings>

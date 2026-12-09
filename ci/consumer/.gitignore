@@ -1,10 +1,12 @@
-# Everything Unity writes when the CI opens this project. Only Assets/, Packages/manifest.json and
-# this file are kept: ProjectSettings is generated fresh by each editor version under test.
+# Everything Unity writes when the CI opens this project. Only Assets/, Packages/manifest.json,
+# this file and External Dependency Manager's settings are kept: the rest of ProjectSettings is
+# generated fresh by each editor version under test, and the workflow writes ProjectVersion.txt.
 /Library/
 /Temp/
 /Logs/
 /UserSettings/
-/ProjectSettings/
+/ProjectSettings/*
+!/ProjectSettings/GvhProjectSettings.xml
 /Packages/packages-lock.json
 /Assets/Generated/
 /Assets/Generated.meta

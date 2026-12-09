@@ -10,7 +10,10 @@ name: Unity builds
 #
 # Unity on Linux turns iOS into an Xcode project only. Compiling it - Swift, the Swift Package
 # Manager dependencies, the native plugin - takes Xcode 26 or newer on macOS, which is the second
-# check of each iOS line, "Xcode 6.3 / iOS". That job runs no Unity and needs no licence.
+# check of each iOS line, "Xcode 6.3 / iOS". That job runs no Unity and needs no licence. The SDK
+# comes in through Swift Package Manager and needs no pods, so the project's
+# GvhProjectSettings.xml stops External Dependency Manager from writing an empty Podfile: the
+# Xcode project is the same wherever Unity ran, with or without CocoaPods, and builds as a project.
 #
 # This is slow and spends licence activations, so it does not run on pull requests - the JSON layer
 # tests do. It runs on release branches, nightly against dev, and by hand for any version and
@@ -134,6 +137,14 @@ jobs:
           path: ci/consumer/Library
           key: Library-${{ matrix.version }}-${{ matrix.target }}-${{ hashFiles('Packages/com.adapty.unity-sdk/**', 'ci/consumer/Assets/**', 'ci/consumer/Packages/manifest.json') }}
           restore-keys: Library-${{ matrix.version }}-${{ matrix.target }}-
+
+      # A project with no ProjectVersion.txt opens as one from before Unity 2018.3: the editor
+      # rewrites manifest.json with every default package, Unity IAP among them, and the build is
+      # no longer a clean consumer of the SDK (Unity IAP 5 also breaks the Xcode build of 6.7).
+      - name: Editor version
+        run: |
+          mkdir -p ci/consumer/ProjectSettings
+          echo "m_EditorVersion: ${{ matrix.version }}" > ci/consumer/ProjectSettings/ProjectVersion.txt
 
       - name: Build
         uses: game-ci/unity-builder@v4
