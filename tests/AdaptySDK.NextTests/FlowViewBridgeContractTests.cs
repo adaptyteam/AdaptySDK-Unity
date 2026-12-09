@@ -13,7 +13,9 @@ namespace AdaptySDK.NextTests
     /// <summary>
     /// The flow view calls against RN's <c>ui-methods</c> samples: create, present, dismiss,
     /// destroy, show_dialog and send_app_message. Every call after create is made on the view the
-    /// create reply decoded, as an app would.
+    /// create reply decoded, as an app would. Also the localization ask from the <c>events</c>
+    /// samples and the answer it gets, flow_view_did_answer_localization;
+    /// <see cref="FlowLocalizationTests"/> covers the behaviour around them.
     /// </summary>
     [TestFixture]
     public class FlowViewBridgeContractTests
@@ -26,7 +28,11 @@ namespace AdaptySDK.NextTests
         public void Setup() => _bridge.Install();
 
         [TearDown]
-        public void TearDown() => BridgeRecorder.Uninstall();
+        public void TearDown()
+        {
+            BridgeRecorder.Uninstall();
+            AdaptyUILocalizationResolvers.ResetLocalizationResolvers();
+        }
 
         [Test]
         public void CreateFlowViewSendsTheFlowAndItsParametersAndDecodesTheView()
@@ -153,6 +159,37 @@ namespace AdaptySDK.NextTests
             AdaptyUI.SendAppMessage(view, Payload(request), e => error = e);
 
             BridgeExpect.Error(error, sample);
+        }
+
+        [Test]
+        public void ALocalizationAskIsAnsweredWithTheSampleAnswer()
+        {
+            var ask = (JObject)BridgeSamples.Get("events", "EVENT_FLOW_VIEW_DID_ASK_LOCALIZATION").DeepClone();
+            var answer = BridgeSamples.Get(Module, "FLOW_VIEW_DID_ANSWER_LOCALIZATION_REQUEST");
+            _bridge.Reply(
+                "flow_view_did_answer_localization",
+                BridgeSamples.Json(Module, "FLOW_VIEW_DID_ANSWER_LOCALIZATION_RESPONSE_SUCCESS")
+            );
+
+            IReadOnlyList<string> seenPreferred = null;
+            AdaptyUILocalizationSource seenSource = null;
+            // The sample's resolver_id is RN's; Unity's ids are minted per create call, so the ask
+            // is pointed at one registered here, as CreateFlowView would have.
+            ask["resolver_id"] = AdaptyUILocalizationResolvers.Register(
+                (preferred, source) =>
+                {
+                    seenPreferred = preferred;
+                    seenSource = source;
+                    return (string)answer["result"];
+                }
+            );
+
+            Adapty.OnMessage((string)ask["id"], ask.ToString());
+
+            _bridge.AssertSentExactly("flow_view_did_answer_localization", answer);
+            Assert.That(seenPreferred, Is.EqualTo(ask["preferred_locales"].ToObject<string[]>()));
+            Assert.That(seenSource.Locales, Is.EqualTo(ask["locales"].ToObject<string[]>()));
+            Assert.That(seenSource.DefaultLocale, Is.EqualTo((string)ask["default_locale"]));
         }
 
         /// <summary>
