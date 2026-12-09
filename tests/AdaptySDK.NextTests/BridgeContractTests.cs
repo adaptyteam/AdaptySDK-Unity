@@ -23,13 +23,10 @@ namespace AdaptySDK.NextTests
     /// of the fixtures needs no edit here. The legacy onboarding calls are in
     /// <see cref="LegacyOnboardingBridgeContractTests"/>.
     ///
-    /// Requests that are nothing but the sample are matched exactly; the partial match is kept for
-    /// the one request where Unity adds a key of its own. So far this plays get_flow,
-    /// get_flow_for_default_audience, get_current_installation_status and is_activated, and the
-    /// legacy onboarding calls: 21 of the 109 imported samples. Every RN module is imported under
-    /// <c>Fixtures/bridge/</c>, but the rest of flow (log_show_flow, get_paywall_products, web
-    /// paywalls), every flow view method in ui-methods, most of activation, and profile, purchase,
-    /// configuration, events and the remaining modules are not played by any test yet.
+    /// Requests are matched exactly where they can be. This fixture plays get_flow,
+    /// get_flow_for_default_audience, get_current_installation_status and is_activated; the other
+    /// areas have a <c>*BridgeContractTests</c> fixture each, and the fixtures README says which
+    /// samples are played and where Unity's request differs from RN's by design.
     /// </remarks>
     [TestFixture]
     public class BridgeContractTests

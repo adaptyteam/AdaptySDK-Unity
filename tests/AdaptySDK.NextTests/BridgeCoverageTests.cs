@@ -30,40 +30,12 @@ namespace AdaptySDK.NextTests
     public class BridgeCoverageTests
     {
         /// <summary>
-        /// Methods with an RN sample that no contract test plays yet.
+        /// Methods with an RN sample that no contract test plays yet. Empty now that every RN
+        /// request sample is played; kept so a method whose sample lands before its test has a
+        /// place to wait.
         /// </summary>
         private static readonly ISet<string> NotYetPlayed = new HashSet<string>
         {
-            "activate",
-            "adapty_ui_create_flow_view",
-            "adapty_ui_destroy_flow_view",
-            "adapty_ui_dismiss_flow_view",
-            "adapty_ui_present_flow_view",
-            "adapty_ui_send_app_message",
-            "adapty_ui_show_dialog",
-            "create_web_paywall_url",
-            "get_paywall_products",
-            "get_pending_store_message_types",
-            "get_profile",
-            "identify",
-            "log_show_flow",
-            "logout",
-            "make_promoted_purchase",
-            "make_purchase",
-            "open_web_paywall",
-            "preload_flows",
-            "preload_flows_for_default_audience",
-            "present_code_redemption_sheet",
-            "report_transaction",
-            "restore_purchases",
-            "set_fallback",
-            "set_integration_identifiers",
-            "set_log_level",
-            "show_store_messages",
-            "update_collecting_refund_data_consent",
-            "update_external_attribution_data",
-            "update_profile",
-            "update_refund_preference",
         };
 
         /// <summary>
