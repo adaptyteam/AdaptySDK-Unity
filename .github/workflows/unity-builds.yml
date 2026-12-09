@@ -1,0 +1,203 @@
+name: Unity builds
+
+# Player builds of the package on every Unity line it supports, for Android and iOS. Each build is
+# a check of its own, "Unity 6.3 / Android", so a failure names the editor and the platform.
+#
+# What is built is ci/consumer: a clean project that depends on the package the way an app does,
+# through Packages/manifest.json, with no ProjectSettings of its own - the demo is a 6.6 project and
+# would not open in the older editors. ConsumerBuild sets what the build depends on: IL2CPP,
+# managed stripping High, the iOS 15.0 floor.
+#
+# Unity on Linux turns iOS into an Xcode project only. Compiling it - Swift, the Swift Package
+# Manager dependencies, the native plugin - takes Xcode 26 or newer on macOS, which is the second
+# check of each iOS line, "Xcode 6.3 / iOS". That job runs no Unity and needs no licence.
+#
+# This is slow and spends licence activations, so it does not run on pull requests - the JSON layer
+# tests do. It runs on release branches, nightly against dev, and by hand for any version and
+# target.
+on:
+  push:
+    branches: ["release/**"]
+  # Scheduled runs start only from the default branch's copy of this file, and GitHub turns them
+  # off in a public repository after 60 days without activity.
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      unity:
+        description: Unity line
+        type: choice
+        default: all
+        options: [all, "6.0", "6.3", "6.6", "6.7"]
+      target:
+        description: Platform
+        type: choice
+        default: all
+        options: [all, Android, iOS]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      unity: ${{ steps.matrix.outputs.unity }}
+      xcode: ${{ steps.matrix.outputs.xcode }}
+      licence: ${{ steps.licence.outputs.mode }}
+    steps:
+      # unity-builder picks the activation itself from what is set: a serial (Plus/Pro) when
+      # UNITY_SERIAL is there, otherwise the .ulf in UNITY_LICENSE (Personal). Both need the
+      # account's email and password. This step says which one will be used, and fails here, once,
+      # rather than in every build.
+      - name: Licence
+        id: licence
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -n "$UNITY_SERIAL" ]; then
+            mode=pro
+          elif [ -n "$UNITY_LICENSE" ]; then
+            mode=personal
+          else
+            echo "::error::Set UNITY_SERIAL (Plus/Pro) or UNITY_LICENSE (Personal) in the repository secrets."
+            exit 1
+          fi
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::UNITY_EMAIL and UNITY_PASSWORD are required with either licence."
+            exit 1
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Unity licence: **$mode**" >> "$GITHUB_STEP_SUMMARY"
+
+      # The supported lines, one exact version each: GameCI publishes images per exact version, so
+      # moving a line to a newer patch is a change to this list and nothing else.
+      - name: Matrix
+        id: matrix
+        env:
+          UNITY: ${{ inputs.unity || 'all' }}
+          TARGET: ${{ inputs.target || 'all' }}
+        run: |
+          unity=$(jq -nc --arg unity "$UNITY" --arg target "$TARGET" '
+            [
+              {line: "6.0", version: "6000.0.83f1"},
+              {line: "6.3", version: "6000.3.30f1"},
+              {line: "6.6", version: "6000.6.12f1"},
+              {line: "6.7", version: "6000.7.0f1"}
+            ]
+            | [ .[] | select($unity == "all" or .line == $unity) as $v
+                | ("Android", "iOS") | select($target == "all" or . == $target)
+                | $v + {target: .} ]')
+          xcode=$(jq -c '[ .[] | select(.target == "iOS") ]' <<< "$unity")
+          echo "unity={\"include\":$unity}" >> "$GITHUB_OUTPUT"
+          echo "xcode={\"include\":$xcode}" >> "$GITHUB_OUTPUT"
+          jq . <<< "$unity"
+
+  unity:
+    name: Unity ${{ matrix.line }} / ${{ matrix.target }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      # A serial allows only so many machines at once, and each running editor counts as one.
+      max-parallel: ${{ needs.plan.outputs.licence == 'pro' && 2 || 8 }}
+      matrix: ${{ fromJSON(needs.plan.outputs.unity) }}
+    steps:
+      # The editor images are several GB, and an Android build needs the SDK and Gradle on top.
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+        with:
+          # The scheduled run tests dev; every other run tests what triggered it.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+
+      - name: Library cache
+        uses: actions/cache@v4
+        with:
+          path: ci/consumer/Library
+          key: Library-${{ matrix.version }}-${{ matrix.target }}-${{ hashFiles('Packages/com.adapty.unity-sdk/**', 'ci/consumer/Assets/**', 'ci/consumer/Packages/manifest.json') }}
+          restore-keys: Library-${{ matrix.version }}-${{ matrix.target }}-
+
+      - name: Build
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ matrix.version }}
+          # Image line 4 (Ubuntu 24.04) is the only one published for 6000.3.30f1 and 6000.7.
+          containerRegistryImageVersion: 4
+          targetPlatform: ${{ matrix.target }}
+          projectPath: ci/consumer
+          buildMethod: ConsumerBuild.Build
+          buildsPath: build
+          buildName: consumer
+
+      - name: Upload Xcode project
+        if: matrix.target == 'iOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-${{ matrix.line }}
+          path: build/iOS/consumer
+          retention-days: 1
+          if-no-files-found: error
+
+  xcode:
+    name: Xcode ${{ matrix.line }} / iOS
+    needs: [plan, unity]
+    # Runs for every iOS line once the Unity builds are done, even when one of them failed: a
+    # line whose Unity build failed reports that here instead of being skipped silently.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.xcode != '{"include":[]}' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.xcode) }}
+    steps:
+      - name: Download Xcode project
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: xcode-${{ matrix.line }}
+          path: consumer
+
+      - name: Unity build missing
+        if: steps.download.outcome != 'success'
+        run: |
+          echo "::error::No Xcode project for Unity ${{ matrix.line }}: its Unity / iOS build failed."
+          exit 1
+
+      # Swift tools 6.2, which AdaptySDK-iOS 4 declares, need Xcode 26 or newer.
+      - name: Build for the simulator
+        working-directory: consumer
+        run: |
+          xcodebuild -version
+          xcodebuild \
+            -project Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            build

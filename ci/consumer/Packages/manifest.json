@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "com.adapty.unity-sdk": "file:../../../Packages/com.adapty.unity-sdk",
+    "com.google.external-dependency-manager": "1.2.188",
+    "com.unity.modules.androidjni": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0"
+  },
+  "scopedRegistries": [
+    {
+      "name": "package.openupm.com",
+      "url": "https://package.openupm.com",
+      "scopes": ["com.google"]
+    }
+  ]
+}
