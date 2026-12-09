@@ -1,0 +1,154 @@
+{
+  "ADAPTY_UI_CREATE_FLOW_VIEW_REQUEST": {
+    "method": "adapty_ui_create_flow_view",
+    "flow": {
+      "placement": {
+        "developer_id": "test_placement",
+        "ab_test_name": "test_ab",
+        "audience_name": "all_users",
+        "revision": 1,
+        "placement_audience_version_id": "v1"
+      },
+      "flow_id": "flow_test_placement",
+      "flow_name": "test_placement",
+      "variation_id": "variation_123",
+      "variations": [
+        {
+          "placement": {
+            "developer_id": "test_placement",
+            "ab_test_name": "test_ab",
+            "audience_name": "all_users",
+            "revision": 1,
+            "placement_audience_version_id": "v1"
+          },
+          "paywall_id": "paywall_test_placement",
+          "paywall_name": "test_placement",
+          "variation_id": "variation_123",
+          "products": []
+        }
+      ],
+      "response_created_at": -1
+    },
+    "preload_products": true,
+    "load_timeout": 5,
+    "enable_safe_area_paddings": true
+  },
+  "ADAPTY_UI_CREATE_FLOW_VIEW_RESPONSE": {
+    "success": {
+      "id": "mock_flow_view_123",
+      "placement_id": "test_placement",
+      "variation_id": "variation_123"
+    }
+  },
+  "ADAPTY_UI_PRESENT_FLOW_VIEW_REQUEST_FULL_SCREEN": {
+    "method": "adapty_ui_present_flow_view",
+    "id": "mock_flow_view_123",
+    "ios_presentation_style": "full_screen"
+  },
+  "ADAPTY_UI_PRESENT_FLOW_VIEW_REQUEST_PAGE_SHEET": {
+    "method": "adapty_ui_present_flow_view",
+    "id": "mock_flow_view_123",
+    "ios_presentation_style": "page_sheet"
+  },
+  "ADAPTY_UI_PRESENT_FLOW_VIEW_RESPONSE": {
+    "success": true
+  },
+  "ADAPTY_UI_DISMISS_FLOW_VIEW_REQUEST": {
+    "method": "adapty_ui_dismiss_flow_view",
+    "id": "mock_flow_view_123",
+    "destroy": false
+  },
+  "ADAPTY_UI_DISMISS_FLOW_VIEW_RESPONSE": {
+    "success": true
+  },
+  "ADAPTY_UI_DESTROY_FLOW_VIEW_REQUEST": {
+    "method": "adapty_ui_destroy_flow_view",
+    "id": "mock_flow_view_123"
+  },
+  "ADAPTY_UI_DESTROY_FLOW_VIEW_RESPONSE": {
+    "success": true
+  },
+  "ADAPTY_UI_SHOW_DIALOG_REQUEST": {
+    "method": "adapty_ui_show_dialog",
+    "id": "mock_flow_view_123",
+    "configuration": {
+      "title": "Confirm Action",
+      "content": "Are you sure?",
+      "default_action_title": "Yes",
+      "secondary_action_title": "No"
+    }
+  },
+  "ADAPTY_UI_SHOW_DIALOG_RESPONSE_PRIMARY": {
+    "success": "primary"
+  },
+  "ADAPTY_UI_SHOW_DIALOG_RESPONSE_SECONDARY": {
+    "success": "secondary"
+  },
+  "ADAPTY_UI_SEND_APP_MESSAGE_REQUEST": {
+    "method": "adapty_ui_send_app_message",
+    "id": "mock_flow_view_123",
+    "message_id": "msg_1",
+    "payload": {
+      "coins": 10
+    }
+  },
+  "ADAPTY_UI_SEND_APP_MESSAGE_RESPONSE": {
+    "success": true
+  },
+  "ADAPTY_UI_SEND_APP_MESSAGE_RESPONSE_ERROR": {
+    "error": {
+      "adapty_code": 3001,
+      "message": "AdaptyUIError.viewNotFound(mock_flow_view_123)"
+    }
+  },
+  "ADAPTY_UI_CREATE_ONBOARDING_VIEW_REQUEST": {
+    "method": "adapty_ui_create_onboarding_view",
+    "onboarding": {
+      "placement": {
+        "developer_id": "test_onboarding_placement",
+        "ab_test_name": "onboarding_test",
+        "audience_name": "all_users",
+        "revision": 1,
+        "placement_audience_version_id": "v1"
+      },
+      "onboarding_id": "onboarding_123",
+      "onboarding_name": "test_onboarding",
+      "variation_id": "onboarding_variation_456",
+      "response_created_at": -1,
+      "request_locale": "en",
+      "onboarding_builder": {
+        "config_url": "https://example.com/onboarding-config"
+      }
+    },
+    "external_urls_presentation": "browser_in_app"
+  },
+  "ADAPTY_UI_CREATE_ONBOARDING_VIEW_RESPONSE": {
+    "success": {
+      "id": "mock_onboarding_view_789",
+      "placement_id": "test_onboarding_placement",
+      "variation_id": "onboarding_variation_456"
+    }
+  },
+  "ADAPTY_UI_PRESENT_ONBOARDING_VIEW_REQUEST": {
+    "method": "adapty_ui_present_onboarding_view",
+    "id": "mock_onboarding_view_789",
+    "ios_presentation_style": "page_sheet"
+  },
+  "ADAPTY_UI_PRESENT_ONBOARDING_VIEW_RESPONSE": {
+    "success": true
+  },
+  "ADAPTY_UI_DISMISS_ONBOARDING_VIEW_REQUEST": {
+    "method": "adapty_ui_dismiss_onboarding_view",
+    "id": "mock_onboarding_view_789",
+    "destroy": false
+  },
+  "ADAPTY_UI_DISMISS_ONBOARDING_VIEW_RESPONSE": {
+    "success": true
+  },
+  "ADAPTY_UI_OPEN_URL_RESPONSE_SUCCESS": {
+    "success": true
+  },
+  "ADAPTY_UI_REQUEST_APP_REVIEW_RESPONSE_SUCCESS": {
+    "success": true
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "GET_PENDING_STORE_MESSAGE_TYPES_REQUEST": {
+    "method": "get_pending_store_message_types"
+  },
+  "GET_PENDING_STORE_MESSAGE_TYPES_RESPONSE": {
+    "success": [
+      "billing_issue",
+      "storekit_-42"
+    ]
+  },
+  "SHOW_STORE_MESSAGES_REQUEST": {
+    "method": "show_store_messages"
+  },
+  "SHOW_STORE_MESSAGES_REQUEST_WITH_FILTER": {
+    "method": "show_store_messages",
+    "filter": [
+      "price_increase_consent",
+      "billing_issue"
+    ]
+  },
+  "SHOW_STORE_MESSAGES_RESPONSE": {
+    "success": true
+  },
+  "SHOW_STORE_MESSAGES_RESPONSE_IN_PROGRESS": {
+    "error": {
+      "adapty_code": 3201,
+      "message": "Another store message show operation is already in progress."
+    }
+  }
+}
