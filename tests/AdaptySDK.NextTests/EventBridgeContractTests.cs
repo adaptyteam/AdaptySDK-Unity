@@ -31,6 +31,13 @@ namespace AdaptySDK.NextTests
         [TearDown]
         public void TearDown() => Adapty.SetEventListener(null);
 
+        /// <summary>
+        /// Both samples are in <see cref="BridgeSchemaTests"/>' non-conforming list, and both are
+        /// delivered here on purpose, to pin two leniencies of Unity's decoder: a date without
+        /// fractional seconds is read (the first sample), and a subscription without
+        /// billing_plan_id, which the contract requires, decodes with a null BillingPlan (the
+        /// second). A sample missing a key Unity does require is dropped instead, below.
+        /// </summary>
         [TestCase(Events, "EVENT_DID_LOAD_LATEST_PROFILE")]
         [TestCase(Handler, "PROFILE_DID_LOAD_LATEST_WITH_PREMIUM")]
         public void ProfileEventReachesTheListener(string module, string name)
@@ -62,13 +69,7 @@ namespace AdaptySDK.NextTests
         {
             var sample = Deliver(Handler, "INSTALLATION_DETAILS_SUCCESS");
 
-            var details = _listener.InstallationDetails;
-            var expected = sample["details"];
-            Assert.That(details, Is.Not.Null);
-            Assert.That(details.InstallId, Is.EqualTo((string)expected["install_id"]));
-            Assert.That(details.AppLaunchCount, Is.EqualTo((long)expected["app_launch_count"]));
-            Assert.That(details.Payload, Is.EqualTo((string)expected["payload"]));
-            Assert.That(details.InstallTime.ToUniversalTime(), Is.EqualTo(BridgeExpect.Instant(expected["install_time"])));
+            BridgeExpect.InstallationDetails(_listener.InstallationDetails, sample["details"]);
         }
 
         [Test]

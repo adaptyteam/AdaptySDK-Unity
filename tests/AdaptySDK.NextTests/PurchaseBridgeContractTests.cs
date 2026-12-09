@@ -30,6 +30,8 @@ namespace AdaptySDK.NextTests
         {
             var request = BridgeSamples.Get(Module, "MAKE_PURCHASE_REQUEST");
             var reply = BridgeSamples.Get(Module, "MAKE_PURCHASE_RESPONSE_SUCCESS");
+            // Index 1 is the fixture's product without a subscription, as RN's sample has none;
+            // the subscription form of the request is pinned by RequestParityTests.PaywallProduct.
             var product = BridgeExpect.Model<AdaptyPaywallProduct>("products-full", request["product"], index: 1);
             _bridge.Reply("make_purchase", reply.ToString());
 
@@ -80,13 +82,9 @@ namespace AdaptySDK.NextTests
             _bridge.Reply("report_transaction", BridgeSamples.Json(Module, "REPORT_TRANSACTION_RESPONSE_SUCCESS"));
             var sample = BridgeSamples.Get(Module, "REPORT_TRANSACTION_REQUEST");
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.ReportTransaction((string)sample["transaction_id"], e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.ReportTransaction((string)sample["transaction_id"], done));
 
             _bridge.AssertSentExactly("report_transaction", sample);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -95,7 +93,7 @@ namespace AdaptySDK.NextTests
             _bridge.Reply("report_transaction", BridgeSamples.Json(Module, "REPORT_TRANSACTION_RESPONSE_SUCCESS"));
             var sample = BridgeSamples.Get(Module, "REPORT_TRANSACTION_REQUEST_WITH_VARIATION");
 
-            Adapty.ReportTransaction((string)sample["transaction_id"], (string)sample["variation_id"], _ => { });
+            BridgeExpect.Succeeds(done => Adapty.ReportTransaction((string)sample["transaction_id"], (string)sample["variation_id"], done));
 
             _bridge.AssertSentExactly("report_transaction", sample);
         }
@@ -106,12 +104,12 @@ namespace AdaptySDK.NextTests
             _bridge.Reply("report_transaction", BridgeSamples.Json(Module, "REPORT_TRANSACTION_RESPONSE_SUCCESS"));
             var sample = BridgeSamples.Get(Module, "REPORT_TRANSACTION_REQUEST_WITH_JWS");
 
-            Adapty.ReportTransaction(
+            BridgeExpect.Succeeds(done => Adapty.ReportTransaction(
                 (string)sample["transaction_id"],
                 (string)sample["variation_id"],
                 (string)sample["apple_jws_transaction"],
-                _ => { }
-            );
+                done
+            ));
 
             _bridge.AssertSentExactly("report_transaction", sample);
         }
@@ -135,7 +133,7 @@ namespace AdaptySDK.NextTests
             // The sample's subscription holds pricing_terms alone, which Unity reads and hands
             // back on iOS only (the contract marks it so). This leg is the Editor, where there is
             // then nothing to send under subscription, so the rest of the request is matched here
-            // and the iOS form is pinned by TransportTests' iOS snapshot.
+            // and the iOS form is pinned by RequestParityTests.PromotedProduct's iOS snapshot.
             Assert.That(
                 ((Newtonsoft.Json.Linq.JObject)request["product"]["subscription"]).Properties().Select(p => p.Name),
                 Is.EqualTo(new[] { "pricing_terms" })

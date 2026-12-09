@@ -138,20 +138,7 @@ namespace AdaptySDK.NextTests
             var details = reply["success"]["details"];
             Assert.That(error, Is.Null);
             Assert.That(status.Status, Is.EqualTo(AdaptyInstallationStatusType.Determined));
-            Assert.That(status.Details, Is.Not.Null);
-            Assert.That(status.Details.InstallId, Is.EqualTo((string)details["install_id"]));
-            Assert.That(status.Details.AppLaunchCount, Is.EqualTo((long)details["app_launch_count"]));
-            Assert.That(status.Details.Payload, Is.EqualTo((string)details["payload"]));
-            Assert.That(
-                status.Details.InstallTime.ToUniversalTime(),
-                Is.EqualTo(
-                    DateTime.Parse(
-                        (string)details["install_time"],
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal
-                    )
-                )
-            );
+            BridgeExpect.InstallationDetails(status.Details, details);
         }
 
         [TestCase("GET_CURRENT_INSTALLATION_STATUS_RESPONSE_NOT_DETERMINED", AdaptyInstallationStatusType.NotDetermined)]
@@ -231,13 +218,8 @@ namespace AdaptySDK.NextTests
             Assert.That(placement.PlacementAudienceVersionId, Is.EqualTo((string)sample["placement_audience_version_id"]));
         }
 
-        internal static void AssertMatchesSampleError(AdaptyError error, Newtonsoft.Json.Linq.JToken sample)
-        {
-            Assert.That(error, Is.Not.Null, "the error reply was not reported");
-            Assert.That((int)error.Code, Is.EqualTo((int)sample["error"]["adapty_code"]));
-            Assert.That(error.Message, Is.EqualTo((string)sample["error"]["message"]));
-            Assert.That(error.Detail, Is.EqualTo((string)sample["error"]["detail"]));
-        }
+        internal static void AssertMatchesSampleError(AdaptyError error, Newtonsoft.Json.Linq.JToken sample) =>
+            BridgeExpect.Error(error, sample);
     }
 
     /// <summary>

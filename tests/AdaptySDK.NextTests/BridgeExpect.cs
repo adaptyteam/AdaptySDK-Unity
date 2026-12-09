@@ -89,6 +89,7 @@ namespace AdaptySDK.NextTests
             Assert.That(level.IsInGracePeriod, Is.EqualTo((bool)sample["is_in_grace_period"]));
             Assert.That(level.IsRefund, Is.EqualTo((bool)sample["is_refund"]));
             Assert.That(level.OfferId, Is.EqualTo((string)sample["offer_id"]));
+            Assert.That(level.BillingPlan?.RawValue, Is.EqualTo((string)sample["billing_plan_id"]));
             Assert.That(
                 level.ActiveIntroductoryOfferType,
                 Is.EqualTo((string)sample["active_introductory_offer_type"])
@@ -118,10 +119,72 @@ namespace AdaptySDK.NextTests
                 Is.EqualTo((string)sample["active_introductory_offer_type"])
             );
             Assert.That(subscription.OfferId, Is.EqualTo((string)sample["offer_id"]));
+            Assert.That(subscription.BillingPlan?.RawValue, Is.EqualTo((string)sample["billing_plan_id"]));
         }
 
-        public static void Error(AdaptyError error, JToken sample) =>
-            BridgeContractTests.AssertMatchesSampleError(error, sample);
+        public static void Error(AdaptyError error, JToken sample)
+        {
+            Assert.That(error, Is.Not.Null, "the error reply was not reported");
+            Assert.That((int)error.Code, Is.EqualTo((int)sample["error"]["adapty_code"]));
+            Assert.That(error.Message, Is.EqualTo((string)sample["error"]["message"]));
+            Assert.That(error.Detail, Is.EqualTo((string)sample["error"]["detail"]));
+        }
+
+        /// <summary>
+        /// Makes a call whose completion reports only an error, and checks that it completed, once,
+        /// with none. The no-op bridge replies synchronously, so the check needs no waiting.
+        /// </summary>
+        public static void Succeeds(Action<Action<AdaptyError>> call)
+        {
+            var calls = 0;
+            AdaptyError error = null;
+            call(e => (calls, error) = (calls + 1, e));
+
+            Assert.That(calls, Is.EqualTo(1), "the completion handler was not called exactly once");
+            Assert.That(error, Is.Null);
+        }
+
+        /// <summary>
+        /// A model decoded from a sample value, the way Unity decodes it off the bridge.
+        /// </summary>
+        public static T Decode<T>(JToken value) =>
+            AdaptyJson.Deserialize<T>(value.ToString(Newtonsoft.Json.Formatting.None));
+
+        public static void InstallationDetails(AdaptyInstallationDetails details, JToken sample)
+        {
+            Assert.That(details, Is.Not.Null);
+            Assert.That(details.InstallId, Is.EqualTo((string)sample["install_id"]));
+            Assert.That(details.AppLaunchCount, Is.EqualTo((long)sample["app_launch_count"]));
+            Assert.That(details.Payload, Is.EqualTo((string)sample["payload"]));
+            Assert.That(details.InstallTime.ToUniversalTime(), Is.EqualTo(Instant(sample["install_time"])));
+        }
+
+        /// <summary>
+        /// A request sample's flow with the two keys Unity always writes and RN leaves out when
+        /// empty: is_tracking_purchases at its contract default and an empty remote_configs, both
+        /// read natively the same as an absent key. Only added where the sample has no value of its
+        /// own.
+        /// </summary>
+        public static JToken WithUnityFlowDefaults(JToken request, string flowKey = "flow")
+        {
+            var expected = request.DeepClone();
+            var flow = (JObject)expected[flowKey];
+            if (flow["remote_configs"] == null)
+            {
+                flow["remote_configs"] = new JArray();
+            }
+
+            var placements = new[] { flow["placement"] }.Concat(flow["variations"].Select(v => v["placement"]));
+            foreach (JObject placement in placements)
+            {
+                if (placement["is_tracking_purchases"] == null)
+                {
+                    placement["is_tracking_purchases"] = false;
+                }
+            }
+
+            return expected;
+        }
 
         /// <summary>
         /// A model the app would hold, built from one of the SDK's own full response fixtures

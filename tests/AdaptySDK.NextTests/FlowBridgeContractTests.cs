@@ -5,7 +5,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AdaptySDK.Serialization;
 using AdaptySDK.TestSupport;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -38,12 +37,12 @@ namespace AdaptySDK.NextTests
             _bridge.Reply("get_paywall_products", reply.ToString());
 
             // The flow as the app holds it: decoded from the flow the sample sends back.
-            var flow = AdaptyJson.Deserialize<AdaptyFlow>(request["flow"].ToString());
+            var flow = BridgeExpect.Decode<AdaptyFlow>(request["flow"]);
             IReadOnlyList<AdaptyPaywallProduct> products = null;
             AdaptyError error = null;
             Adapty.GetPaywallProducts(flow, (value, e) => (products, error) = (value, e));
 
-            _bridge.AssertSentExactly("get_paywall_products", WithUnityDefaults(request));
+            _bridge.AssertSentExactly("get_paywall_products", BridgeExpect.WithUnityFlowDefaults(request));
             Assert.That(error, Is.Null);
             var expected = (JArray)reply["success"];
             Assert.That(products, Has.Count.EqualTo(expected.Count));
@@ -60,7 +59,7 @@ namespace AdaptySDK.NextTests
             var sample = BridgeSamples.Get(Module, "GET_PAYWALL_PRODUCTS_RESPONSE_ERROR");
             _bridge.Reply("get_paywall_products", sample.ToString());
 
-            var flow = AdaptyJson.Deserialize<AdaptyFlow>(request["flow"].ToString());
+            var flow = BridgeExpect.Decode<AdaptyFlow>(request["flow"]);
             IReadOnlyList<AdaptyPaywallProduct> products = null;
             AdaptyError error = null;
             Adapty.GetPaywallProducts(flow, (value, e) => (products, error) = (value, e));
@@ -75,14 +74,10 @@ namespace AdaptySDK.NextTests
             var request = BridgeSamples.Get(Module, "LOG_SHOW_FLOW_REQUEST");
             _bridge.Reply("log_show_flow", BridgeSamples.Json(Module, "LOG_SHOW_FLOW_RESPONSE"));
 
-            var flow = AdaptyJson.Deserialize<AdaptyFlow>(request["flow"].ToString());
-            AdaptyError error = null;
-            var called = false;
-            Adapty.LogShowFlow(flow, e => (called, error) = (true, e));
+            var flow = BridgeExpect.Decode<AdaptyFlow>(request["flow"]);
+            BridgeExpect.Succeeds(done => Adapty.LogShowFlow(flow, done));
 
-            _bridge.AssertSentExactly("log_show_flow", WithUnityDefaults(request));
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
+            _bridge.AssertSentExactly("log_show_flow", BridgeExpect.WithUnityFlowDefaults(request));
         }
 
         [Test]
@@ -92,14 +87,10 @@ namespace AdaptySDK.NextTests
             _bridge.Reply("open_web_paywall", BridgeSamples.Json(Module, "OPEN_WEB_PAYWALL_RESPONSE_SUCCESS"));
 
             var product = BridgeExpect.Model<AdaptyPaywallProduct>("products-full", request["product"], index: 1);
-            var openIn = AdaptyJson.Deserialize<AdaptyWebPresentation>(request["open_in"].ToString(Newtonsoft.Json.Formatting.None));
-            AdaptyError error = null;
-            var called = false;
-            Adapty.OpenWebPaywall(product, openIn, e => (called, error) = (true, e));
+            var openIn = BridgeExpect.Decode<AdaptyWebPresentation>(request["open_in"]);
+            BridgeExpect.Succeeds(done => Adapty.OpenWebPaywall(product, openIn, done));
 
             _bridge.AssertSentExactly("open_web_paywall", request);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -108,13 +99,13 @@ namespace AdaptySDK.NextTests
             var request = BridgeSamples.Get(Module, "OPEN_WEB_PAYWALL_REQUEST_WITH_PRODUCT");
             _bridge.Reply("open_web_paywall", BridgeSamples.Json(Module, "OPEN_WEB_PAYWALL_RESPONSE_SUCCESS"));
             Assert.That(
-                AdaptyJson.Deserialize<AdaptyWebPresentation>(request["open_in"].ToString(Newtonsoft.Json.Formatting.None)),
+                BridgeExpect.Decode<AdaptyWebPresentation>(request["open_in"]),
                 Is.EqualTo(AdaptyWebPresentation.ExternalBrowser),
                 "the sample should open in the external browser, the short overload's default"
             );
 
             var product = BridgeExpect.Model<AdaptyPaywallProduct>("products-full", request["product"], index: 1);
-            Adapty.OpenWebPaywall(product, _ => { });
+            BridgeExpect.Succeeds(done => Adapty.OpenWebPaywall(product, done));
 
             _bridge.AssertSentExactly("open_web_paywall", request);
         }
@@ -142,17 +133,13 @@ namespace AdaptySDK.NextTests
             var request = BridgeSamples.Get("preload", "PRELOAD_FLOWS_REQUEST");
             _bridge.Reply("preload_flows", BridgeSamples.Json("preload", "PRELOAD_FLOWS_RESPONSE"));
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.PreloadFlows(
+            BridgeExpect.Succeeds(done => Adapty.PreloadFlows(
                 request["placement_ids"].Select(id => (string)id).ToList(),
                 TimeSpan.FromSeconds((double)request["load_timeout"]),
-                e => (called, error) = (true, e)
-            );
+                done
+            ));
 
             _bridge.AssertSentExactly("preload_flows", request);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -177,42 +164,12 @@ namespace AdaptySDK.NextTests
                 BridgeSamples.Json("preload", "PRELOAD_FLOWS_FOR_DEFAULT_AUDIENCE_RESPONSE")
             );
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.PreloadFlowsForDefaultAudience(
+            BridgeExpect.Succeeds(done => Adapty.PreloadFlowsForDefaultAudience(
                 request["placement_ids"].Select(id => (string)id).ToList(),
-                e => (called, error) = (true, e)
-            );
+                done
+            ));
 
             _bridge.AssertSentExactly("preload_flows_for_default_audience", request);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
-        }
-
-        /// <summary>
-        /// The sample's flow with the two keys Unity always writes and RN leaves out when empty:
-        /// is_tracking_purchases at its contract default and an empty remote_configs, both read
-        /// natively the same as an absent key. Only added where the sample has no value of its own.
-        /// </summary>
-        internal static JToken WithUnityDefaults(JToken request)
-        {
-            var expected = request.DeepClone();
-            var flow = (JObject)expected["flow"];
-            if (flow["remote_configs"] == null)
-            {
-                flow["remote_configs"] = new JArray();
-            }
-
-            var placements = new[] { flow["placement"] }.Concat(flow["variations"].Select(v => v["placement"]));
-            foreach (JObject placement in placements)
-            {
-                if (placement["is_tracking_purchases"] == null)
-                {
-                    placement["is_tracking_purchases"] = false;
-                }
-            }
-
-            return expected;
         }
 
         private static void Product(AdaptyPaywallProduct product, JToken sample)

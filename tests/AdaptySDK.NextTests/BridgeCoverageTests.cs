@@ -102,8 +102,14 @@ namespace AdaptySDK.NextTests
         private static ISet<string> PlayedMethods() =>
             new HashSet<string>(
                 Directory.EnumerateFiles(TestsDirectory(), "*BridgeContractTests.cs")
-                    .SelectMany(file => Played.Matches(File.ReadAllText(file)).Select(m => m.Groups[1].Value))
+                    .SelectMany(file => Played.Matches(WithoutComments(File.ReadAllText(file))).Select(m => m.Groups[1].Value))
             );
+
+        /// <summary>
+        /// The source without its comments, so a commented-out call does not count as played.
+        /// </summary>
+        private static string WithoutComments(string source) =>
+            Regex.Replace(source, @"/\*.*?\*/|//[^\n]*", "", RegexOptions.Singleline);
 
         private static ISet<string> SampledMethods() =>
             new HashSet<string>(

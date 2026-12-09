@@ -30,8 +30,10 @@ Two gates sit beside the contract tests:
 - `BridgeSchemaTests` validates every sample against `cross_platform.yaml` as JSON Schema 2020-12:
   a request by its `method`, an event by its `id`, a reply by the request sample it answers. Seven
   RN samples do not conform today (dates without fractional seconds, missing required profile
-  fields, a non-UUID `app_account_token`); they are listed with the reason, the fix belongs in RN,
-  and an entry fails once it conforms so the list only shrinks.
+  fields, a non-UUID `app_account_token`, and the promoted-purchase event); they are listed with
+  the reason, and an entry fails once it conforms so the list only shrinks. Six are RN's to fix.
+  The promoted-purchase event is the contract's: it is iOS-only, but `AdaptyProduct.Subscription`
+  requires Android-only keys too, so no real payload can conform.
 - `BridgeCoverageTests` is the counterpart of RN's `scripts/check-bridge-api-test-coverage.js`:
   every request method in the contract is played by a contract test or listed as a known gap
   (`NotYetPlayed`, with an RN sample, or `NoRnSample`). A new contract method fails until it is

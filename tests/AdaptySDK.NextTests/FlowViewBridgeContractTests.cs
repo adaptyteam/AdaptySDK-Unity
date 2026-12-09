@@ -4,7 +4,6 @@
 
 using System;
 using System.Collections.Generic;
-using AdaptySDK.Serialization;
 using AdaptySDK.TestSupport;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -36,7 +35,7 @@ namespace AdaptySDK.NextTests
             var reply = BridgeSamples.Get(Module, "ADAPTY_UI_CREATE_FLOW_VIEW_RESPONSE");
             _bridge.Reply("adapty_ui_create_flow_view", reply.ToString());
 
-            var flow = AdaptyJson.Deserialize<AdaptyFlow>(request["flow"].ToString());
+            var flow = BridgeExpect.Decode<AdaptyFlow>(request["flow"]);
             var parameters = new AdaptyUICreateFlowViewParameters()
                 .SetPreloadProducts((bool)request["preload_products"])
                 .SetLoadTimeout(TimeSpan.FromSeconds((double)request["load_timeout"]))
@@ -45,7 +44,7 @@ namespace AdaptySDK.NextTests
             AdaptyError error = null;
             AdaptyUI.CreateFlowView(flow, parameters, (value, e) => (view, error) = (value, e));
 
-            _bridge.AssertSentExactly("adapty_ui_create_flow_view", WithUnityFlowDefaults(request));
+            _bridge.AssertSentExactly("adapty_ui_create_flow_view", BridgeExpect.WithUnityFlowDefaults(request));
             Assert.That(error, Is.Null);
             Assert.That(view.Id, Is.EqualTo((string)reply["success"]["id"]));
             Assert.That(view.PlacementId, Is.EqualTo((string)reply["success"]["placement_id"]));
@@ -59,13 +58,9 @@ namespace AdaptySDK.NextTests
             var view = CreatedView();
             _bridge.Reply("adapty_ui_present_flow_view", BridgeSamples.Json(Module, "ADAPTY_UI_PRESENT_FLOW_VIEW_RESPONSE"));
 
-            AdaptyError error = null;
-            var called = false;
-            AdaptyUI.PresentFlowView(view, style, e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => AdaptyUI.PresentFlowView(view, style, done));
 
             _bridge.AssertSentExactly("adapty_ui_present_flow_view", BridgeSamples.Get(Module, sample));
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -74,7 +69,7 @@ namespace AdaptySDK.NextTests
             var view = CreatedView();
             _bridge.Reply("adapty_ui_present_flow_view", BridgeSamples.Json(Module, "ADAPTY_UI_PRESENT_FLOW_VIEW_RESPONSE"));
 
-            view.Present(_ => { });
+            BridgeExpect.Succeeds(done => view.Present(done));
 
             _bridge.AssertSentExactly(
                 "adapty_ui_present_flow_view",
@@ -89,13 +84,9 @@ namespace AdaptySDK.NextTests
             var request = BridgeSamples.Get(Module, "ADAPTY_UI_DISMISS_FLOW_VIEW_REQUEST");
             _bridge.Reply("adapty_ui_dismiss_flow_view", BridgeSamples.Json(Module, "ADAPTY_UI_DISMISS_FLOW_VIEW_RESPONSE"));
 
-            AdaptyError error = null;
-            var called = false;
-            AdaptyUI.DismissFlowView(view, (bool)request["destroy"], e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => AdaptyUI.DismissFlowView(view, (bool)request["destroy"], done));
 
             _bridge.AssertSentExactly("adapty_ui_dismiss_flow_view", request);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -104,13 +95,9 @@ namespace AdaptySDK.NextTests
             var view = CreatedView();
             _bridge.Reply("adapty_ui_destroy_flow_view", BridgeSamples.Json(Module, "ADAPTY_UI_DESTROY_FLOW_VIEW_RESPONSE"));
 
-            AdaptyError error = null;
-            var called = false;
-            AdaptyUI.DestroyFlowView(view, e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => AdaptyUI.DestroyFlowView(view, done));
 
             _bridge.AssertSentExactly("adapty_ui_destroy_flow_view", BridgeSamples.Get(Module, "ADAPTY_UI_DESTROY_FLOW_VIEW_REQUEST"));
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [TestCase("ADAPTY_UI_SHOW_DIALOG_RESPONSE_PRIMARY", AdaptyUIDialogActionType.Primary)]
@@ -143,9 +130,7 @@ namespace AdaptySDK.NextTests
             var request = BridgeSamples.Get(Module, "ADAPTY_UI_SEND_APP_MESSAGE_REQUEST");
             _bridge.Reply("adapty_ui_send_app_message", BridgeSamples.Json(Module, "ADAPTY_UI_SEND_APP_MESSAGE_RESPONSE"));
 
-            AdaptyError error = null;
-            var called = false;
-            AdaptyUI.SendAppMessage(view, Payload(request), e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => AdaptyUI.SendAppMessage(view, Payload(request), done));
 
             // Unity makes the message id itself, a new one per message, where RN's sample fixes
             // one: the rest is matched exactly and the id only for being there.
@@ -154,8 +139,6 @@ namespace AdaptySDK.NextTests
             var expected = request.DeepClone();
             expected["message_id"] = sent;
             _bridge.AssertSentExactly("adapty_ui_send_app_message", expected);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -182,7 +165,7 @@ namespace AdaptySDK.NextTests
 
             AdaptyUIFlowView view = null;
             AdaptyUI.CreateFlowView(
-                AdaptyJson.Deserialize<AdaptyFlow>(request["flow"].ToString()),
+                BridgeExpect.Decode<AdaptyFlow>(request["flow"]),
                 null,
                 (value, _) => view = value
             );
@@ -200,12 +183,6 @@ namespace AdaptySDK.NextTests
 
             return payload;
         }
-
-        /// <summary>
-        /// The sample with the two flow keys Unity always writes and RN leaves out when empty, as
-        /// in <see cref="FlowBridgeContractTests"/>.
-        /// </summary>
-        private static JToken WithUnityFlowDefaults(JToken request) => FlowBridgeContractTests.WithUnityDefaults(request);
     }
 }
 

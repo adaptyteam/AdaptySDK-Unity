@@ -34,13 +34,9 @@ namespace AdaptySDK.NextTests
         {
             _bridge.Reply("present_code_redemption_sheet", BridgeSamples.Json(IOS, "PRESENT_CODE_REDEMPTION_SHEET_RESPONSE"));
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.PresentCodeRedemptionSheet(e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.PresentCodeRedemptionSheet(done));
 
             _bridge.AssertSentExactly("present_code_redemption_sheet", BridgeSamples.Get(IOS, "PRESENT_CODE_REDEMPTION_SHEET_REQUEST"));
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -52,13 +48,9 @@ namespace AdaptySDK.NextTests
                 BridgeSamples.Json(IOS, "UPDATE_COLLECTING_REFUND_DATA_CONSENT_RESPONSE_SUCCESS")
             );
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.UpdateAppStoreCollectingRefundDataConsent((bool)request["consent"], e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.UpdateAppStoreCollectingRefundDataConsent((bool)request["consent"], done));
 
             _bridge.AssertSentExactly("update_collecting_refund_data_consent", request);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -68,13 +60,9 @@ namespace AdaptySDK.NextTests
             Assert.That((string)request["refund_preference"], Is.EqualTo("grant"), "the sample should grant");
             _bridge.Reply("update_refund_preference", BridgeSamples.Json(IOS, "UPDATE_REFUND_PREFERENCE_RESPONSE_SUCCESS"));
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.UpdateAppStoreRefundPreference(AdaptyRefundPreference.Grant, e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.UpdateAppStoreRefundPreference(AdaptyRefundPreference.Grant, done));
 
             _bridge.AssertSentExactly("update_refund_preference", request);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -102,13 +90,9 @@ namespace AdaptySDK.NextTests
         {
             _bridge.Reply("show_store_messages", BridgeSamples.Json(Messages, "SHOW_STORE_MESSAGES_RESPONSE"));
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.ShowStoreMessages(e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.ShowStoreMessages(done));
 
             _bridge.AssertSentExactly("show_store_messages", BridgeSamples.Get(Messages, "SHOW_STORE_MESSAGES_REQUEST"));
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -118,7 +102,7 @@ namespace AdaptySDK.NextTests
             _bridge.Reply("show_store_messages", BridgeSamples.Json(Messages, "SHOW_STORE_MESSAGES_RESPONSE"));
 
             var filter = request["filter"].Select(v => new AdaptyStoreMessageType((string)v)).ToList();
-            Adapty.ShowStoreMessages(filter, _ => { });
+            BridgeExpect.Succeeds(done => Adapty.ShowStoreMessages(filter, done));
 
             _bridge.AssertSentExactly("show_store_messages", request);
         }

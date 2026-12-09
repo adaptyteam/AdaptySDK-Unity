@@ -22,10 +22,12 @@ namespace AdaptySDK.NextTests
     /// <remarks>
     /// Seven RN samples do not conform today. They are listed in <see cref="KnownNonConforming"/>
     /// with the reason, so a new mismatch fails while those stay visible; an entry that starts to
-    /// conform fails too, so the list only shrinks. The fix for each belongs in the RN repository,
-    /// after which a refresh of the fixtures removes it here. Unity's decoder is more lenient than
-    /// the schema on dates (it accepts a time without fractional seconds), which is why
-    /// <see cref="BridgeContractTests"/> can play the installation-status sample below.
+    /// conform fails too, so the list only shrinks. The fix for six of them belongs in the RN
+    /// repository, after which a refresh of the fixtures removes them here; the promoted-purchase
+    /// event is a contract defect instead (see its entry). Unity's decoder is more lenient than
+    /// the schema on dates (it accepts a time without fractional seconds) and on a subscription's
+    /// billing_plan_id (it may be absent), which is why <see cref="BridgeContractTests"/> and
+    /// <see cref="EventBridgeContractTests"/> can play some of these samples as successes.
     /// </remarks>
     [TestFixture]
     public class BridgeSchemaTests
@@ -41,7 +43,10 @@ namespace AdaptySDK.NextTests
                     "is_test_user and timestamp missing, customer_user_id null",
                 ["bridge-samples-event-adapty-handler/PROFILE_DID_LOAD_LATEST_WITH_PREMIUM"] =
                     "billing_plan_id missing",
-                ["events/EVENT_DID_RECEIVE_PROMOTED_PURCHASE"] = "renewal_type and base_plan_id missing",
+                ["events/EVENT_DID_RECEIVE_PROMOTED_PURCHASE"] =
+                    "a contract defect, not RN's: the event is iOS-only, yet AdaptyProduct.Subscription "
+                    + "requires the Android-only renewal_type and base_plan_id beside the iOS-only keys, "
+                    + "so no real payload can conform; the fix belongs in cross_platform.yaml (AdaptySDK-iOS)",
                 ["user-management/IDENTIFY_REQUEST_WITH_APP_ACCOUNT_TOKEN"] = "app_account_token is not a UUID",
             };
 
@@ -192,11 +197,15 @@ namespace AdaptySDK.NextTests
                     return new List<string>();
                 }
 
-                return (results.Details ?? new List<EvaluationResults>())
+                var errors = (results.Details ?? new List<EvaluationResults>())
                     .Where(d => d.Errors != null)
                     .SelectMany(d => d.Errors.Select(e => $"{d.InstanceLocation}: {e.Value}"))
                     .Distinct()
                     .ToList();
+
+                // An invalid result always names its errors in practice; never let one that does
+                // not pass as conforming.
+                return errors.Count > 0 ? errors : new List<string> { "invalid, with no error reported" };
             }
 
             private static string Find(string suffix, string value, string key) =>

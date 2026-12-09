@@ -47,9 +47,7 @@ namespace AdaptySDK.NextTests
             }
             if (configuration["log_level"] != null)
             {
-                builder.LogLevel = AdaptySDK.Serialization.AdaptyJson.Deserialize<AdaptyLogLevel>(
-                    configuration["log_level"].ToString(Newtonsoft.Json.Formatting.None)
-                );
+                builder.LogLevel = BridgeExpect.Decode<AdaptyLogLevel>(configuration["log_level"]);
             }
             if (configuration["observer_mode"] != null)
             {
@@ -62,22 +60,16 @@ namespace AdaptySDK.NextTests
             if (configuration["server_cluster"] != null)
             {
                 builder.SetServerCluster(
-                    AdaptySDK.Serialization.AdaptyJson.Deserialize<AdaptyServerCluster>(
-                        configuration["server_cluster"].ToString(Newtonsoft.Json.Formatting.None)
-                    )
+                    BridgeExpect.Decode<AdaptyServerCluster>(configuration["server_cluster"])
                 );
             }
             _bridge.Reply("activate", BridgeSamples.Json("activation", "ACTIVATE_RESPONSE_SUCCESS"));
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.Activate(builder.Build(), e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.Activate(builder.Build(), done));
 
             // Partial: Unity sends its whole configuration, defaults included, where RN's samples
             // name only what they set.
             _bridge.AssertSent("activate", sample);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -120,13 +112,9 @@ namespace AdaptySDK.NextTests
             }
             _bridge.Reply("update_profile", BridgeSamples.Json("profile", "UPDATE_PROFILE_RESPONSE_SUCCESS"));
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.UpdateProfile(builder.Build(), e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.UpdateProfile(builder.Build(), done));
 
             _bridge.AssertSentExactly("update_profile", sample);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -147,13 +135,9 @@ namespace AdaptySDK.NextTests
             var sample = BridgeSamples.Get("user-management", "IDENTIFY_REQUEST");
             _bridge.Reply("identify", BridgeSamples.Json("user-management", "IDENTIFY_RESPONSE_SUCCESS"));
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.Identify((string)sample["customer_user_id"], e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.Identify((string)sample["customer_user_id"], done));
 
             _bridge.AssertSentExactly("identify", sample);
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -162,12 +146,12 @@ namespace AdaptySDK.NextTests
             var sample = BridgeSamples.Get("user-management", "IDENTIFY_REQUEST_WITH_ANDROID_ACCOUNT");
             _bridge.Reply("identify", BridgeSamples.Json("user-management", "IDENTIFY_RESPONSE_SUCCESS"));
 
-            Adapty.Identify(
+            BridgeExpect.Succeeds(done => Adapty.Identify(
                 (string)sample["customer_user_id"],
                 Guid.Empty,
                 (string)sample["parameters"]["obfuscated_account_id"],
-                _ => { }
-            );
+                done
+            ));
 
             _bridge.AssertSentExactly("identify", sample);
         }
@@ -182,7 +166,7 @@ namespace AdaptySDK.NextTests
             sample["parameters"]["app_account_token"] = token.ToString();
             _bridge.Reply("identify", BridgeSamples.Json("user-management", "IDENTIFY_RESPONSE_SUCCESS"));
 
-            Adapty.Identify((string)sample["customer_user_id"], token, null, _ => { });
+            BridgeExpect.Succeeds(done => Adapty.Identify((string)sample["customer_user_id"], token, null, done));
 
             _bridge.AssertSentExactly("identify", sample);
         }
@@ -192,13 +176,9 @@ namespace AdaptySDK.NextTests
         {
             _bridge.Reply("logout", BridgeSamples.Json("user-management", "LOGOUT_RESPONSE_SUCCESS"));
 
-            AdaptyError error = null;
-            var called = false;
-            Adapty.Logout(e => (called, error) = (true, e));
+            BridgeExpect.Succeeds(done => Adapty.Logout(done));
 
             _bridge.AssertSentExactly("logout", BridgeSamples.Get("user-management", "LOGOUT_REQUEST"));
-            Assert.That(called, Is.True);
-            Assert.That(error, Is.Null);
         }
 
         [Test]
@@ -207,12 +187,10 @@ namespace AdaptySDK.NextTests
             var sample = BridgeSamples.Get("configuration", "SET_LOG_LEVEL_REQUEST");
             _bridge.Reply("set_log_level", BridgeSamples.Json("configuration", "SET_LOG_LEVEL_RESPONSE"));
 
-            Adapty.SetLogLevel(
-                AdaptySDK.Serialization.AdaptyJson.Deserialize<AdaptyLogLevel>(
-                    sample["value"].ToString(Newtonsoft.Json.Formatting.None)
-                ),
-                _ => { }
-            );
+            BridgeExpect.Succeeds(done => Adapty.SetLogLevel(
+                BridgeExpect.Decode<AdaptyLogLevel>(sample["value"]),
+                done
+            ));
 
             _bridge.AssertSentExactly("set_log_level", sample);
         }
@@ -222,13 +200,15 @@ namespace AdaptySDK.NextTests
         {
             // The path is resolved per platform (StreamingAssets on a device); the Editor has none
             // and sends the bare request, as AGENTS.md describes. RN's samples name a path or an
-            // asset id; the device forms are pinned by TransportTests' platform snapshots.
+            // asset id, and Unity never sends an asset id. So this pins only that the Editor
+            // request carries nothing RN's lacks: the device path itself has no test here, and
+            // the coverage gate counting set_fallback as played means no more than that.
             var sample = BridgeSamples.Get("configuration", "SET_FALLBACK_REQUEST_WITH_PATH");
             Assert.That(sample["path"], Is.Not.Null);
             sample["path"].Parent.Remove();
             _bridge.Reply("set_fallback", BridgeSamples.Json("configuration", "SET_FALLBACK_RESPONSE_SUCCESS"));
 
-            Adapty.SetFallback("fallback.json", _ => { });
+            BridgeExpect.Succeeds(done => Adapty.SetFallback("fallback.json", done));
 
             _bridge.AssertSentExactly("set_fallback", sample);
         }
@@ -248,7 +228,7 @@ namespace AdaptySDK.NextTests
 
             foreach (var pair in keyValues)
             {
-                Adapty.SetIntegrationIdentifier(pair.Name, (string)pair.Value, _ => { });
+                BridgeExpect.Succeeds(done => Adapty.SetIntegrationIdentifier(pair.Name, (string)pair.Value, done));
 
                 var narrowed = sample.DeepClone();
                 narrowed["key_values"] = new JObject { [pair.Name] = pair.Value.DeepClone() };
@@ -266,11 +246,11 @@ namespace AdaptySDK.NextTests
                 BridgeSamples.Json("configuration", "UPDATE_EXTERNAL_ATTRIBUTION_DATA_RESPONSE_SUCCESS")
             );
 
-            Adapty.UpdateExternalAttribution(
+            BridgeExpect.Succeeds(done => Adapty.UpdateExternalAttribution(
                 (string)sample["attribution"],
                 AdaptyExternalAttributionProvider.Appsflyer,
-                _ => { }
-            );
+                done
+            ));
 
             _bridge.AssertSentExactly("update_external_attribution_data", sample);
         }
