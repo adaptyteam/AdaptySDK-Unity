@@ -18,8 +18,18 @@ the 9 in `activation`), `get_onboarding` and `get_onboarding_for_default_audienc
 (`onboarding`), and the onboarding view methods (6 of the 23 in `ui-methods`; no flow view method
 yet). A sample no test reads is not evidence that Unity matches it.
 
-Nothing yet checks the samples themselves against `cross_platform.yaml`; that is planned beside a
-coverage gate for unplayed samples.
+Two gates sit beside the contract tests:
+
+- `BridgeSchemaTests` validates every sample against `cross_platform.yaml` as JSON Schema 2020-12:
+  a request by its `method`, an event by its `id`, a reply by the request sample it answers. Seven
+  RN samples do not conform today (dates without fractional seconds, missing required profile
+  fields, a non-UUID `app_account_token`); they are listed with the reason, the fix belongs in RN,
+  and an entry fails once it conforms so the list only shrinks.
+- `BridgeCoverageTests` is the counterpart of RN's `scripts/check-bridge-api-test-coverage.js`:
+  every request method in the contract is played by a contract test or listed as a known gap
+  (`NotYetPlayed`, with an RN sample, or `NoRnSample`). A new contract method fails until it is
+  one or the other, and a gap entry fails once it is played. Unlike RN's script, a method counts
+  only once a test plays it, not once a sample exists.
 
 Some request samples carry a model of their own rather than the one a reply sample gives
 (`LOG_SHOW_FLOW_REQUEST` and `ADAPTY_UI_CREATE_FLOW_VIEW_REQUEST` hold a flow with `products: []`
