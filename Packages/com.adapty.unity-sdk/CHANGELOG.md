@@ -41,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fails with `WrongParam` (`viewAlreadyPresented`). Dismissing it closes everything presented over
   it too.
 
+### Fixed
+
+- [iOS] The plugin failed to compile next to other Swift code that exposes StoreKit types to
+  Objective-C, such as Unity IAP 5 ("cannot find protocol declaration for
+  'SKPaymentTransactionObserver'").
+
 ## [4.4.0] - 2026-11-30
 
 ### Breaking Changes
