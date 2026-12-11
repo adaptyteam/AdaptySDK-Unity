@@ -230,8 +230,7 @@ namespace AdaptySDK.NextTests
         [Test]
         public void NullPreferredLocalesFailWithWrongParamAndSendNothing()
         {
-            AdaptyError reported = null;
-            AdaptyUIFlowView view = null;
+            var calls = new List<(AdaptyUIFlowView view, AdaptyError error)>();
 
             AdaptyUI.CreateFlowView(
                 Flow(),
@@ -239,16 +238,41 @@ namespace AdaptySDK.NextTests
                 new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
                     AdaptyUILocalizationStrategy.Custom((_, __) => "pt")
                 ),
-                (created, error) => (view, reported) = (created, error)
+                (created, error) => calls.Add((created, error))
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(reported?.Code, Is.EqualTo(AdaptyErrorCode.WrongParam));
-                Assert.That(view, Is.Null);
+                Assert.That(calls, Has.Count.EqualTo(1), "the completion handler is called once");
+                Assert.That(calls[0].error?.Code, Is.EqualTo(AdaptyErrorCode.WrongParam));
+                Assert.That(calls[0].error?.Detail, Does.Contain("preferredLocales is null"));
+                Assert.That(calls[0].view, Is.Null);
                 Assert.That(_sent, Is.Empty);
                 Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero, "nothing to answer, so nothing registered");
             });
+        }
+
+        [Test]
+        public void TheShortOverloadFailsNullPreferredLocalesToo()
+        {
+            var calls = new List<AdaptyError>();
+
+            AdaptyUI.CreateFlowView(Flow(), (IReadOnlyList<string>)null, (_, error) => calls.Add(error));
+
+            Assert.That(calls.Select(e => e?.Code), Is.EqualTo(new AdaptyErrorCode?[] { AdaptyErrorCode.WrongParam }));
+            Assert.That(_sent, Is.Empty);
+        }
+
+        [Test]
+        public void DuplicatePreferredLocalesAreSentAsGiven()
+        {
+            AdaptyUI.CreateFlowView(Flow(), new[] { "en", "pt", "en" }, (_, __) => { });
+
+            Assert.That(
+                Request("adapty_ui_create_flow_view")["preferred_locales"],
+                JsonEqualTo(new JArray("en", "pt", "en")),
+                "the native SDKs keep duplicates, so the SDK does not dedupe on their behalf"
+            );
         }
 
         /// <summary>
@@ -289,6 +313,51 @@ namespace AdaptySDK.NextTests
                 .Invoke(null, new object[] { Flow(), (Action<AdaptyUIFlowView, AdaptyError>)((_, __) => { }) });
 
             Assert.That(Request("adapty_ui_create_flow_view")["preferred_locales"], JsonEqualTo(new JArray()));
+        }
+
+        [Test]
+        public void TheRetiredOverloadWithParametersKeepsThem()
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters()
+                .SetLocalizationStrategy(AdaptyUILocalizationStrategy.System)
+                .SetCustomLayoutId("tablet_wide");
+
+            typeof(AdaptyUI)
+                .GetMethod(
+                    "CreateFlowView",
+                    new[] { typeof(AdaptyFlow), typeof(AdaptyUICreateFlowViewParameters), typeof(Action<AdaptyUIFlowView, AdaptyError>) }
+                )
+                .Invoke(null, new object[] { Flow(), parameters, (Action<AdaptyUIFlowView, AdaptyError>)((_, __) => { }) });
+
+            var request = Request("adapty_ui_create_flow_view");
+            Assert.Multiple(() =>
+            {
+                Assert.That(request["preferred_locales"], JsonEqualTo(new JArray()));
+                Assert.That((string)request["localization_strategy"]["resolver"], Is.EqualTo("system"));
+                Assert.That((string)request["custom_layout_id"], Is.EqualTo("tablet_wide"));
+            });
+        }
+
+        /// <summary>
+        /// Code compiled against 4.4 reaches these by reflection only. With the preferred locales an
+        /// argument of the call, there is nothing on the parameters for them to set.
+        /// </summary>
+        [Test]
+        public void TheRetiredLocaleMembersChangeNothing()
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters().SetCustomLayoutId("tablet_wide");
+            var before = parameters.ToString();
+
+            var returned = typeof(AdaptyUICreateFlowViewParameters).GetMethod("SetLocale").Invoke(parameters, new object[] { "es" });
+            var locale = typeof(AdaptyUICreateFlowViewParameters).GetProperty("Locale");
+            locale.SetValue(parameters, "pt");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(returned, Is.SameAs(parameters));
+                Assert.That(locale.GetValue(parameters), Is.Null);
+                Assert.That(parameters.ToString(), Is.EqualTo(before));
+            });
         }
 
         [Test]

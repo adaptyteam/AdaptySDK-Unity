@@ -10,10 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `AdaptyUI.CreateFlowView` takes the preferred locales as a required argument, as the native
   SDKs 4.6 do: `CreateFlowView(flow, new[] { "pt-BR", "en" }, parameters, handler)`, or
-  `CreateFlowView(flow, new string[0], ...)` for the flow's default localization. Every 4.4 call
+  `CreateFlowView(flow, new string[0], ...)` for the flow's default localization. A 4.4 call
   fails the build with a message that links to
-  [the localization docs](https://adapty.io/docs/unity-localizations-and-locale-codes). Up to
-  4.4 a view built without a locale was requested in `en`; pass `new[] { "en" }` to keep that.
+  [the localization docs](https://adapty.io/docs/unity-localizations-and-locale-codes), except
+  `CreateFlowView(flow, null, handler)` (or `default`), which fails as an ambiguous call
+  (`CS0121`) without the link: pass `new string[0]` there. Up to 4.4 a view built without a
+  locale was requested in `en`; pass `new[] { "en" }` to keep that. The list is an
+  `IReadOnlyList<string>`, so a LINQ query or a set needs `.ToList()` first.
 - `AdaptyUICreateFlowViewParameters.SetLocale` and `Locale` fail the build with the same message.
   `SetLocale(locale)` becomes `CreateFlowView(flow, new[] { locale }, ...)`: a null or blank
   identifier is skipped, so a `string` variable can be wrapped as it is. A null list fails with

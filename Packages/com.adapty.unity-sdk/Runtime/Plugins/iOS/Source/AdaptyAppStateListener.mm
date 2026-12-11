@@ -1,8 +1,9 @@
 #import <Foundation/Foundation.h>
 #include "AdaptyUnityPluginCallback.h"
 #import "AppDelegateListener.h"
-// Before the Swift header: Objective-C++ skips its `@import StoreKit`, and other Swift in
-// UnityFramework (Unity IAP 5) can expose StoreKit types such as SKPaymentTransactionObserver.
+// Before the Swift header: Objective-C++ skips its `@import` lines, so a framework the header
+// needs must be imported here. StoreKit is the one other Swift in UnityFramework is known to
+// expose (Unity IAP 5: SKPaymentTransactionObserver).
 #import <StoreKit/StoreKit.h>
 #include "UnityFramework/UnityFramework-Swift.h"
 

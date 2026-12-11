@@ -8,13 +8,13 @@ using UnityEngine.Scripting;
 namespace AdaptySDK
 {
     /// <summary>
-    /// The optional extras of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>: which localization
-    /// and layout to render, how long to wait, and the tags, timers and assets the flow substitutes
-    /// into its layout.
+    /// The optional extras of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>: how the
+    /// localization is chosen from the preferred locales passed there, which layout to render,
+    /// how long to wait, and the tags, timers and assets the flow substitutes into its layout.
     /// </summary>
     /// <remarks>
-    /// A dictionary or list handed to a setter is copied, so writing into your own copy afterwards
-    /// does not change what the view is built with.
+    /// A dictionary handed to a setter is copied, so writing into your own copy afterwards does
+    /// not change what the view is built with.
     /// </remarks>
     [DataContract]
     [Preserve]

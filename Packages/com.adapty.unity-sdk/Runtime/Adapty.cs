@@ -849,13 +849,10 @@ namespace AdaptySDK
         /// <summary>
         /// Creates a flow view from an AdaptyFlow object.
         /// </summary>
-        /// <remarks>
-        /// Right after receiving an <see cref="AdaptyFlow"/>, you can create the corresponding <see cref="AdaptyUIFlowView"/> to present it afterwards.
-        /// Read more at <see href="https://adapty.io/docs/unity-quickstart-paywalls">Adapty Documentation</see>
-        /// </remarks>
         /// <param name="flow">An <see cref="AdaptyFlow"/> object for which you are trying to create a view.</param>
         /// <param name="preferredLocales">
-        /// Locale identifiers in order of preference, such as <c>new[] { "pt-BR", "en" }</c>: usually
+        /// Locale identifiers in order of preference, such as <c>new[] { "pt-BR", "en" }</c> (a LINQ
+        /// query or a set needs <c>.ToList()</c>): usually
         /// the languages of your app or of the device. The flow localization is chosen from them by
         /// <see cref="AdaptyUICreateFlowViewParameters.LocalizationStrategy"/>. An empty list builds
         /// the view in the flow's default localization; null or blank identifiers are skipped. Up to
@@ -864,6 +861,8 @@ namespace AdaptySDK
         /// <param name="optionalParameters">An optional <see cref="AdaptyUICreateFlowViewParameters"/> object that contains optional parameters like localization strategy, load timeout, custom tags, custom timers, product purchase parameters, and custom assets.</param>
         /// <param name="completionHandler">The action that will be called with the result. The result contains an <see cref="AdaptyUIFlowView"/> object. A null <paramref name="preferredLocales"/> fails with <see cref="AdaptyErrorCode.WrongParam"/>.</param>
         /// <remarks>
+        /// Right after receiving an <see cref="AdaptyFlow"/>, you can create the corresponding <see cref="AdaptyUIFlowView"/> to present it afterwards.
+        /// Read more at <see href="https://adapty.io/docs/unity-quickstart-paywalls">Adapty Documentation</see>.
         /// A flow is localized when its view is built, not when the flow is fetched: this is the
         /// only place that selects the localization. <see cref="AdaptyUIFlowView.Locale"/> is the
         /// localization the view was built with. Read more at
