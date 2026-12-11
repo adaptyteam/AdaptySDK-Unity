@@ -15,7 +15,7 @@ namespace AdaptySDK
         /// <summary>
         /// The version of the Adapty SDK.
         /// </summary>
-        public static readonly string SDKVersion = "4.4.0";
+        public static readonly string SDKVersion = "4.6.0";
 
         /// <summary>
         /// Use this method to initialize the Adapty SDK.
@@ -849,40 +849,89 @@ namespace AdaptySDK
         /// <summary>
         /// Creates a flow view from an AdaptyFlow object.
         /// </summary>
+        /// <param name="flow">An <see cref="AdaptyFlow"/> object for which you are trying to create a view.</param>
+        /// <param name="preferredLocales">
+        /// Locale identifiers in order of preference, such as <c>new[] { "pt-BR", "en" }</c> (a LINQ
+        /// query or a set needs <c>.ToList()</c>): usually
+        /// the languages of your app or of the device. The flow localization is chosen from them by
+        /// <see cref="AdaptyUICreateFlowViewParameters.LocalizationStrategy"/>. An empty list builds
+        /// the view in the flow's default localization; null or blank identifiers are skipped. Up to
+        /// 4.4 a view built without a locale was requested in <c>en</c>; pass <c>"en"</c> to keep that.
+        /// </param>
+        /// <param name="optionalParameters">An optional <see cref="AdaptyUICreateFlowViewParameters"/> object that contains optional parameters like localization strategy, load timeout, custom tags, custom timers, product purchase parameters, and custom assets.</param>
+        /// <param name="completionHandler">The action that will be called with the result. The result contains an <see cref="AdaptyUIFlowView"/> object. A null <paramref name="preferredLocales"/> fails with <see cref="AdaptyErrorCode.WrongParam"/>.</param>
         /// <remarks>
         /// Right after receiving an <see cref="AdaptyFlow"/>, you can create the corresponding <see cref="AdaptyUIFlowView"/> to present it afterwards.
-        /// Read more at <see href="https://adapty.io/docs/unity-quickstart-paywalls">Adapty Documentation</see>
+        /// Read more at <see href="https://adapty.io/docs/unity-quickstart-paywalls">Adapty Documentation</see>.
+        /// A flow is localized when its view is built, not when the flow is fetched: this is the
+        /// only place that selects the localization. <see cref="AdaptyUIFlowView.Locale"/> is the
+        /// localization the view was built with. Read more at
+        /// <see href="https://adapty.io/docs/unity-localizations-and-locale-codes">Adapty Documentation</see>.
         /// </remarks>
-        /// <param name="flow">An <see cref="AdaptyFlow"/> object for which you are trying to create a view.</param>
-        /// <param name="optionalParameters">An optional <see cref="AdaptyUICreateFlowViewParameters"/> object that contains optional parameters like load timeout, custom tags, custom timers, product purchase parameters, and custom assets.</param>
-        /// <param name="completionHandler">The action that will be called with the result. The result contains an <see cref="AdaptyUIFlowView"/> object.</param>
         public static void CreateFlowView(
             AdaptyFlow flow,
+            IReadOnlyList<string> preferredLocales,
             AdaptyUICreateFlowViewParameters optionalParameters,
             Action<AdaptyUIFlowView, AdaptyError> completionHandler
         )
         {
-            var parameters = new JObject();
-            parameters["flow"] = AdaptyJson.ToNode(flow);
-
-            if (optionalParameters != null)
+            if (preferredLocales is null)
             {
-                // The optional parameters are contract members of the same request object, not a
-                // nested one, so the serialized form is merged in rather than added under a key.
-                foreach (var entry in (JObject)AdaptyJson.ToNode(optionalParameters))
-                {
-                    parameters[entry.Key] = entry.Value;
-                }
+                AdaptyRequest.FailWrongParam(
+                    "adapty_ui_create_flow_view",
+                    "preferredLocales is null: pass an empty list for the flow's default localization",
+                    completionHandler
+                );
+                return;
             }
 
-            AdaptyRequest.Send("adapty_ui_create_flow_view", parameters, completionHandler);
+            // The contract requires localization_strategy, so a call without parameters sends the
+            // default rather than omitting it.
+            var viewParameters = optionalParameters ?? new AdaptyUICreateFlowViewParameters();
+
+            var parameters = new JObject();
+            parameters["flow"] = AdaptyJson.ToNode(flow);
+            // Blank identifiers are dropped, as the native SDKs do, so a null string variable
+            // wrapped in an array means no preference rather than an error.
+            parameters["preferred_locales"] = new JArray(
+                preferredLocales.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToArray()
+            );
+
+            // The optional parameters are contract members of the same request object, not a
+            // nested one, so the serialized form is merged in rather than added under a key.
+            foreach (var entry in (JObject)AdaptyJson.ToNode(viewParameters))
+            {
+                parameters[entry.Key] = entry.Value;
+            }
+
+            var customResolver = viewParameters.LocalizationStrategy.CustomResolver;
+            if (customResolver is null)
+            {
+                AdaptyRequest.Send("adapty_ui_create_flow_view", parameters, completionHandler);
+                return;
+            }
+
+            // Registered before the request leaves, since the native side asks while building the
+            // view, and removed when the request completes, on either outcome.
+            var resolverId = AdaptyUILocalizationResolvers.Register(customResolver);
+            ((JObject)parameters["localization_strategy"])["custom_id"] = resolverId;
+
+            AdaptyRequest.Send<AdaptyUIFlowView>(
+                "adapty_ui_create_flow_view",
+                parameters,
+                (view, error) =>
+                {
+                    AdaptyUILocalizationResolvers.Unregister(resolverId);
+                    completionHandler?.Invoke(view, error);
+                }
+            );
         }
 
         /// <summary>
         /// Dismisses the flow view, and releases it unless asked to keep it.
         /// </summary>
         /// <remarks>
-        /// A released view cannot be presented again — create a new one via <see cref="CreateFlowView(AdaptyFlow, AdaptyUICreateFlowViewParameters, Action{AdaptyUIFlowView, AdaptyError})"/>.
+        /// A released view cannot be presented again — create a new one via <see cref="CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>.
         /// A kept view (<paramref name="destroy"/> false) can be presented again with
         /// <see cref="PresentFlowView(AdaptyUIFlowView, Action{AdaptyError})"/> and resumes where
         /// it was; its events keep arriving with the same <see cref="AdaptyUIFlowView.Id"/>. It
@@ -1071,8 +1120,8 @@ namespace AdaptySDK
             AdaptyRequest.SendVoid("adapty_ui_request_app_review", null, completionHandler);
         }
 
-        // The two senders behind the delegates the SDK hands to app code, which the app may invoke
-        // from any thread - hence the hop, see Adapty.RunOnMainThread.
+        // The senders behind the delegates the SDK hands to app code, which the app may invoke from
+        // any thread - hence the hop, see Adapty.RunOnMainThread.
 
         internal static void FlowViewAnswerPermission(string eventId, bool granted, string detail)
         {
@@ -1090,6 +1139,27 @@ namespace AdaptySDK
                     "flow_view_did_answer_permission",
                     parameters,
                     (error) => LogRoundTripError("flow_view_did_answer_permission", error)
+                );
+            });
+        }
+
+        // The answer to flow_view_did_ask_localization. Sent from the dispatcher, which is already
+        // on the main thread; the hop only keeps the three answers on one route.
+        internal static void FlowViewAnswerLocalization(string eventId, string result)
+        {
+            Adapty.RunOnMainThread(() =>
+            {
+                var parameters = new JObject();
+                parameters["event_id"] = eventId;
+                if (result != null)
+                {
+                    parameters["result"] = result;
+                }
+
+                AdaptyRequest.SendVoid(
+                    "flow_view_did_answer_localization",
+                    parameters,
+                    (error) => LogRoundTripError("flow_view_did_answer_localization", error)
                 );
             });
         }

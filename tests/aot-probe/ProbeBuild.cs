@@ -13,7 +13,8 @@ public static class ProbeBuild
         // Apple Silicon simulators are arm64; Unity defaults the simulator player to x86_64.
         PlayerSettings.SetPropertyInt("iOSSimulatorArchitecture", 1, BuildTargetGroup.iOS);
         PlayerSettings.iOS.targetOSVersionString = "15.0";
-        PlayerSettings.applicationIdentifier = "io.adapty.aotprobe";
+        // The untargeted setter does not reach iOS on 6000.6; the app came out as com.DefaultCompany.AotProbe.
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, "io.adapty.aotprobe");
         PlayerSettings.productName = "AotProbe";
 
         var scenePath = "Assets/Probe.unity";

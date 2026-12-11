@@ -4,6 +4,53 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.6.0] - Unreleased
+
+### Breaking Changes
+
+- `AdaptyUI.CreateFlowView` takes the preferred locales as a required argument, as the native
+  SDKs 4.6 do: `CreateFlowView(flow, new[] { "pt-BR", "en" }, parameters, handler)`, or
+  `CreateFlowView(flow, new string[0], ...)` for the flow's default localization. A 4.4 call
+  fails the build with a message that links to
+  [the localization docs](https://adapty.io/docs/unity-localizations-and-locale-codes), except
+  `CreateFlowView(flow, null, handler)` (or `default`), which fails as an ambiguous call
+  (`CS0121`) without the link: pass `new string[0]` there. Up to 4.4 a view built without a
+  locale was requested in `en`; pass `new[] { "en" }` to keep that. The list is an
+  `IReadOnlyList<string>`, so a LINQ query or a set needs `.ToList()` first.
+- `AdaptyUICreateFlowViewParameters.SetLocale` and `Locale` fail the build with the same message.
+  `SetLocale(locale)` becomes `CreateFlowView(flow, new[] { locale }, ...)`: a null or blank
+  identifier is skipped, so a `string` variable can be wrapped as it is. A null list fails with
+  `AdaptyErrorCode.WrongParam`.
+
+### Added
+
+- Flow localization from a list of preferred locales, chosen by
+  `AdaptyUICreateFlowViewParameters.SetLocalizationStrategy(..)`: the built-in
+  `AdaptyUILocalizationStrategy.Auto` (the default), `System` and `Legacy`.
+  `AdaptyUIFlowView.Locale` is the localization the view was built with.
+- Custom localization resolver: `AdaptyUILocalizationStrategy.Custom(resolver, fallback)`. The
+  SDK calls it on the main thread while the view is built and passes the preferred locales and
+  the flow's localizations (`AdaptyUILocalizationSource`). It must answer within about 2 seconds.
+  When it returns null, an id the flow does not have, or throws, the fallback resolver chooses.
+  It is not called for a flow with a single localization.
+
+### Changed
+
+- [iOS] AdaptySDK-iOS 4.6.1.
+- [Android] AdaptySDK-Android 4.6.0.
+- Contract `cross_platform.yaml` 4.6.1.
+- [iOS] A wrong argument is reported as `AdaptyErrorCode.WrongParam` (3001) instead of `Unknown`
+  (0), and so is an unresolved custom flow asset.
+- [iOS] Presenting a flow view that is already presented, also with a browser or a dialog over it,
+  fails with `WrongParam` (`viewAlreadyPresented`). Dismissing it closes everything presented over
+  it too.
+
+### Fixed
+
+- [iOS] The plugin failed to compile next to other Swift code that exposes StoreKit types to
+  Objective-C, such as Unity IAP 5 ("cannot find protocol declaration for
+  'SKPaymentTransactionObserver'").
+
 ## [4.4.0] - 2026-11-30
 
 ### Breaking Changes

@@ -168,7 +168,7 @@ namespace AdaptySDK
 
             /// <summary>
             /// Activates the flow rendering module along with the SDK. Required before
-            /// <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/> can build a view.
+            /// <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/> can build a view.
             /// </summary>
             public bool ActivateUI;
 
