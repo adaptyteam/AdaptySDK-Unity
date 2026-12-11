@@ -84,8 +84,8 @@ namespace AdaptySDK.NextTests
 
             AdaptyUI.CreateFlowView(
                 flow,
+                new[] { "es", "pt-BR" },
                 new AdaptyUICreateFlowViewParameters()
-                    .SetPreferredLocales("es", "pt-BR")
                     .SetLocalizationStrategy(AdaptyUILocalizationStrategy.Legacy)
                     .SetCustomLayoutId("tablet_wide")
                     .SetLoadTimeout(TimeSpan.FromSeconds(12))

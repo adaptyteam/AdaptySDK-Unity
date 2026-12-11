@@ -120,7 +120,7 @@ namespace AdaptySDK
 
         /// <summary>
         /// Whether this flow carries a view configuration and can be rendered with
-        /// <see cref="AdaptyUI.CreateFlowView(AdaptyFlow, AdaptyUICreateFlowViewParameters, System.Action{AdaptyUIFlowView, AdaptyError})"/>.
+        /// <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>.
         /// </summary>
         /// <remarks>
         /// Both natives treat the configuration as present only when the version identifier and

@@ -8,22 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking Changes
 
-- Flow views without a locale are built in the flow's default localization. Up to 4.4 they were
-  requested in `en`. To keep that, call `SetPreferredLocales("en")`.
-- `AdaptyUICreateFlowViewParameters.SetLocale` and `Locale` fail the build with a message that
-  points to `SetPreferredLocales`, as the old locale API of the native SDKs 4.6 does.
-  `SetLocale("es")` becomes `SetPreferredLocales("es")`. A `string` variable can be passed as it
-  is: null or blank means no preferred locale, so the flow's default localization (in 4.4,
-  `SetLocale(null)` requested `en`). A literal `SetPreferredLocales(null)` is ambiguous and does
-  not compile; call `SetPreferredLocales()` for none.
+- `AdaptyUI.CreateFlowView` takes the preferred locales as a required argument, as the native
+  SDKs 4.6 do: `CreateFlowView(flow, new[] { "pt-BR", "en" }, parameters, handler)`, or
+  `CreateFlowView(flow, new string[0], ...)` for the flow's default localization. Every 4.4 call
+  fails the build with a message that links to
+  [the localization docs](https://adapty.io/docs/unity-localizations-and-locale-codes). Up to
+  4.4 a view built without a locale was requested in `en`; pass `new[] { "en" }` to keep that.
+- `AdaptyUICreateFlowViewParameters.SetLocale` and `Locale` fail the build with the same message.
+  `SetLocale(locale)` becomes `CreateFlowView(flow, new[] { locale }, ...)`: a null or blank
+  identifier is skipped, so a `string` variable can be wrapped as it is. A null list fails with
+  `AdaptyErrorCode.WrongParam`.
 
 ### Added
 
-- Flow localization from a list of preferred locales:
-  `AdaptyUICreateFlowViewParameters.SetPreferredLocales("pt-BR", "en")` and
-  `SetLocalizationStrategy(..)`, with the built-in `AdaptyUILocalizationStrategy.Auto` (the
-  default), `System` and `Legacy`. `AdaptyUIFlowView.Locale` is the localization the view was
-  built with.
+- Flow localization from a list of preferred locales, chosen by
+  `AdaptyUICreateFlowViewParameters.SetLocalizationStrategy(..)`: the built-in
+  `AdaptyUILocalizationStrategy.Auto` (the default), `System` and `Legacy`.
+  `AdaptyUIFlowView.Locale` is the localization the view was built with.
 - Custom localization resolver: `AdaptyUILocalizationStrategy.Custom(resolver, fallback)`. The
   SDK calls it on the main thread while the view is built and passes the preferred locales and
   the flow's localizations (`AdaptyUILocalizationSource`). It must answer within about 2 seconds.

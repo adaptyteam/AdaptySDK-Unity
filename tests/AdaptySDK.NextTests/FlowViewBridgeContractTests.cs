@@ -48,7 +48,12 @@ namespace AdaptySDK.NextTests
                 .SetEnableSafeAreaPaddings((bool)request["enable_safe_area_paddings"]);
             AdaptyUIFlowView view = null;
             AdaptyError error = null;
-            AdaptyUI.CreateFlowView(flow, parameters, (value, e) => (view, error) = (value, e));
+            AdaptyUI.CreateFlowView(
+                flow,
+                request["preferred_locales"].ToObject<string[]>(),
+                parameters,
+                (value, e) => (view, error) = (value, e)
+            );
 
             _bridge.AssertSentExactly("adapty_ui_create_flow_view", BridgeExpect.WithUnityFlowDefaults(request));
             Assert.That(error, Is.Null);
@@ -203,7 +208,7 @@ namespace AdaptySDK.NextTests
             AdaptyUIFlowView view = null;
             AdaptyUI.CreateFlowView(
                 BridgeExpect.Decode<AdaptyFlow>(request["flow"]),
-                null,
+                new string[0],
                 (value, _) => view = value
             );
             Assert.That(view, Is.Not.Null);

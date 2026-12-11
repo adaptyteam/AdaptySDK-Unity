@@ -21,7 +21,7 @@ namespace AdaptySDK
     /// <para>Not called for a flow with a single localization.</para>
     /// </remarks>
     /// <param name="preferredLocales">
-    /// <see cref="AdaptyUICreateFlowViewParameters.PreferredLocales"/>, in order. May be empty.
+    /// The preferred locales passed to <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>, in order. May be empty.
     /// </param>
     /// <param name="source">The localizations the flow has.</param>
     /// <returns>The identifier of the localization to build the view with, or null.</returns>

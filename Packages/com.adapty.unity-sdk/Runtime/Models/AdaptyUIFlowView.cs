@@ -4,7 +4,7 @@ using UnityEngine.Scripting;
 namespace AdaptySDK
 {
     /// <summary>
-    /// A flow view built by <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>. Dismissing it releases it
+    /// A flow view built by <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>. Dismissing it releases it
     /// unless it is dismissed with <c>destroy</c> false, which keeps it for another
     /// <see cref="Present(System.Action{AdaptyError})"/> until <see cref="Destroy"/>.
     /// </summary>
@@ -35,7 +35,7 @@ namespace AdaptySDK
         /// </summary>
         /// <remarks>
         /// Chosen by <see cref="AdaptyUICreateFlowViewParameters.LocalizationStrategy"/> from the
-        /// flow's localizations for <see cref="AdaptyUICreateFlowViewParameters.PreferredLocales"/>,
+        /// flow's localizations for the preferred locales of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>,
         /// so it may differ from all of them. May be null when the native side reports none.
         /// </remarks>
         [DataMember(Name = "locale")]
@@ -76,7 +76,7 @@ namespace AdaptySDK
         /// Dismisses the view and releases it.
         /// </summary>
         /// <remarks>
-        /// A released view cannot be presented again. Create a new view via <see cref="AdaptyUI.CreateFlowView(AdaptyFlow, AdaptyUICreateFlowViewParameters, System.Action{AdaptyUIFlowView, AdaptyError})"/> if you need to re-present it,
+        /// A released view cannot be presented again. Create a new view via <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/> if you need to re-present it,
         /// or keep this one with <see cref="Dismiss(bool, System.Action{AdaptyError})"/>.
         /// </remarks>
         /// <param name="completionHandler">The action that will be called with the result.</param>

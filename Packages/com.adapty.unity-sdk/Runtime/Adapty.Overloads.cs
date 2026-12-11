@@ -157,11 +157,13 @@ namespace AdaptySDK
         /// Read more at <see href="https://adapty.io/docs/unity-quickstart-paywalls">Adapty Documentation</see>
         /// </remarks>
         /// <param name="flow">An <see cref="AdaptyFlow"/> object for which you are trying to create a view.</param>
+        /// <param name="preferredLocales">Locale identifiers in order of preference; empty for the flow's default localization. See <see cref="CreateFlowView(AdaptyFlow, IReadOnlyList{string}, AdaptyUICreateFlowViewParameters, Action{AdaptyUIFlowView, AdaptyError})"/>.</param>
         /// <param name="completionHandler">The action that will be called with the result. The result contains an <see cref="AdaptyUIFlowView"/> object.</param>
         public static void CreateFlowView(
             AdaptyFlow flow,
+            IReadOnlyList<string> preferredLocales,
             Action<AdaptyUIFlowView, AdaptyError> completionHandler
-        ) => CreateFlowView(flow, null, completionHandler);
+        ) => CreateFlowView(flow, preferredLocales, null, completionHandler);
 
         /// <summary>
         /// Dismisses the flow view and releases it.

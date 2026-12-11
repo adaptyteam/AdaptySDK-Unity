@@ -854,20 +854,49 @@ namespace AdaptySDK
         /// Read more at <see href="https://adapty.io/docs/unity-quickstart-paywalls">Adapty Documentation</see>
         /// </remarks>
         /// <param name="flow">An <see cref="AdaptyFlow"/> object for which you are trying to create a view.</param>
-        /// <param name="optionalParameters">An optional <see cref="AdaptyUICreateFlowViewParameters"/> object that contains optional parameters like load timeout, custom tags, custom timers, product purchase parameters, and custom assets.</param>
-        /// <param name="completionHandler">The action that will be called with the result. The result contains an <see cref="AdaptyUIFlowView"/> object.</param>
+        /// <param name="preferredLocales">
+        /// Locale identifiers in order of preference, such as <c>new[] { "pt-BR", "en" }</c>: usually
+        /// the languages of your app or of the device. The flow localization is chosen from them by
+        /// <see cref="AdaptyUICreateFlowViewParameters.LocalizationStrategy"/>. An empty list builds
+        /// the view in the flow's default localization; null or blank identifiers are skipped. Up to
+        /// 4.4 a view built without a locale was requested in <c>en</c>; pass <c>"en"</c> to keep that.
+        /// </param>
+        /// <param name="optionalParameters">An optional <see cref="AdaptyUICreateFlowViewParameters"/> object that contains optional parameters like localization strategy, load timeout, custom tags, custom timers, product purchase parameters, and custom assets.</param>
+        /// <param name="completionHandler">The action that will be called with the result. The result contains an <see cref="AdaptyUIFlowView"/> object. A null <paramref name="preferredLocales"/> fails with <see cref="AdaptyErrorCode.WrongParam"/>.</param>
+        /// <remarks>
+        /// A flow is localized when its view is built, not when the flow is fetched: this is the
+        /// only place that selects the localization. <see cref="AdaptyUIFlowView.Locale"/> is the
+        /// localization the view was built with. Read more at
+        /// <see href="https://adapty.io/docs/unity-localizations-and-locale-codes">Adapty Documentation</see>.
+        /// </remarks>
         public static void CreateFlowView(
             AdaptyFlow flow,
+            IReadOnlyList<string> preferredLocales,
             AdaptyUICreateFlowViewParameters optionalParameters,
             Action<AdaptyUIFlowView, AdaptyError> completionHandler
         )
         {
-            // The contract requires preferred_locales and localization_strategy, so a call without
-            // parameters sends the defaults rather than omitting them.
+            if (preferredLocales is null)
+            {
+                AdaptyRequest.FailWrongParam(
+                    "adapty_ui_create_flow_view",
+                    "preferredLocales is null: pass an empty list for the flow's default localization",
+                    completionHandler
+                );
+                return;
+            }
+
+            // The contract requires localization_strategy, so a call without parameters sends the
+            // default rather than omitting it.
             var viewParameters = optionalParameters ?? new AdaptyUICreateFlowViewParameters();
 
             var parameters = new JObject();
             parameters["flow"] = AdaptyJson.ToNode(flow);
+            // Blank identifiers are dropped, as the native SDKs do, so a null string variable
+            // wrapped in an array means no preference rather than an error.
+            parameters["preferred_locales"] = new JArray(
+                preferredLocales.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToArray()
+            );
 
             // The optional parameters are contract members of the same request object, not a
             // nested one, so the serialized form is merged in rather than added under a key.
@@ -903,7 +932,7 @@ namespace AdaptySDK
         /// Dismisses the flow view, and releases it unless asked to keep it.
         /// </summary>
         /// <remarks>
-        /// A released view cannot be presented again — create a new one via <see cref="CreateFlowView(AdaptyFlow, AdaptyUICreateFlowViewParameters, Action{AdaptyUIFlowView, AdaptyError})"/>.
+        /// A released view cannot be presented again — create a new one via <see cref="CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>.
         /// A kept view (<paramref name="destroy"/> false) can be presented again with
         /// <see cref="PresentFlowView(AdaptyUIFlowView, Action{AdaptyError})"/> and resumes where
         /// it was; its events keep arriving with the same <see cref="AdaptyUIFlowView.Id"/>. It

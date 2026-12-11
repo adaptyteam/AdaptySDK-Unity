@@ -107,7 +107,7 @@ namespace AdaptySDK.NextTests
         [Test]
         public void ACallWithoutParametersSendsTheLocalizationDefaults()
         {
-            AdaptyUI.CreateFlowView(Flow(), (_, __) => { });
+            AdaptyUI.CreateFlowView(Flow(), new string[0], (_, __) => { });
 
             var request = Request("adapty_ui_create_flow_view");
             Assert.Multiple(() =>
@@ -124,7 +124,7 @@ namespace AdaptySDK.NextTests
         [Test]
         public void EmptyParametersSendTheSameDefaults()
         {
-            AdaptyUI.CreateFlowView(Flow(), new AdaptyUICreateFlowViewParameters(), (_, __) => { });
+            AdaptyUI.CreateFlowView(Flow(), new string[0], new AdaptyUICreateFlowViewParameters(), (_, __) => { });
 
             var request = Request("adapty_ui_create_flow_view");
             Assert.That(request["preferred_locales"], JsonEqualTo(new JArray()));
@@ -144,8 +144,8 @@ namespace AdaptySDK.NextTests
 
             AdaptyUI.CreateFlowView(
                 Flow(),
+                new[] { "pt-BR", "en" },
                 new AdaptyUICreateFlowViewParameters()
-                    .SetPreferredLocales("pt-BR", "en")
                     .SetLocalizationStrategy(strategy),
                 (_, __) => { }
             );
@@ -168,8 +168,8 @@ namespace AdaptySDK.NextTests
                 AdaptyUILocalizationStrategy.Custom((_, __) => null, AdaptyUILocalizationResolver.Legacy)
             );
 
-            AdaptyUI.CreateFlowView(Flow(), parameters, (_, __) => { });
-            AdaptyUI.CreateFlowView(Flow(), parameters, (_, __) => { });
+            AdaptyUI.CreateFlowView(Flow(), new string[0], parameters, (_, __) => { });
+            AdaptyUI.CreateFlowView(Flow(), new string[0], parameters, (_, __) => { });
 
             var requests = _sent.Select(entry => entry.Value).ToList();
             var first = (string)requests[0]["localization_strategy"]["custom_id"];
@@ -199,106 +199,101 @@ namespace AdaptySDK.NextTests
         }
 
         [Test]
-        public void PreferredLocalesAreCopied()
+        public void PreferredLocalesAreSentInOrder()
         {
-            var mine = new List<string> { "de" };
-            var parameters = new AdaptyUICreateFlowViewParameters().SetPreferredLocales(mine);
-            mine.Add("fr");
+            AdaptyUI.CreateFlowView(Flow(), new List<string> { "pt-BR", "en", "de" }, (_, __) => { });
 
-            Assert.That(parameters.PreferredLocales, Is.EqualTo(new[] { "de" }));
             Assert.That(
-                parameters.PreferredLocales,
-                Is.Not.InstanceOf<List<string>>(),
-                "the view must not hand out the storage"
+                Request("adapty_ui_create_flow_view")["preferred_locales"],
+                JsonEqualTo(new JArray("pt-BR", "en", "de"))
             );
-        }
-
-        [TestCase(null)]
-        [TestCase("")]
-        [TestCase("  ")]
-        public void ABlankPreferredLocaleIsRejected(string locale)
-        {
-            var parameters = new AdaptyUICreateFlowViewParameters();
-
-            Assert.Throws<ArgumentException>(() => parameters.SetPreferredLocales("en", locale));
-        }
-
-        [Test]
-        public void NullPreferredLocalesMeanNone()
-        {
-            var parameters = new AdaptyUICreateFlowViewParameters()
-                .SetPreferredLocales("en")
-                .SetPreferredLocales((IEnumerable<string>)null);
-
-            Assert.That(parameters.PreferredLocales, Is.Empty);
         }
 
         /// <summary>
-        /// A <c>string</c> variable that was passed to the retired <c>SetLocale</c> can be passed
-        /// to <c>SetPreferredLocales</c> unchanged, null included.
+        /// As the native SDKs do: blank identifiers are dropped and the rest trimmed, so a
+        /// <c>string</c> variable that was passed to the retired <c>SetLocale</c> can be wrapped in
+        /// an array unchanged, null included.
         /// </summary>
-        [TestCase("es", new[] { "es" })]
-        [TestCase(null, new string[0])]
-        [TestCase("", new string[0])]
-        [TestCase("  ", new string[0])]
-        public void OneStringPreferredLocaleMapsLikeTheRetiredSetLocale(string locale, string[] expected)
+        [TestCase(new[] { "es" }, new[] { "es" })]
+        [TestCase(new[] { " pt-BR ", "", null, "  ", "en" }, new[] { "pt-BR", "en" })]
+        [TestCase(new string[] { null }, new string[0])]
+        public void BlankPreferredLocalesAreDropped(string[] given, string[] expected)
         {
-            var parameters = new AdaptyUICreateFlowViewParameters()
-                .SetPreferredLocales("de", "fr")
-                .SetPreferredLocales(locale);
+            AdaptyUI.CreateFlowView(Flow(), given, (_, __) => { });
 
-            Assert.That(parameters.PreferredLocales, Is.EqualTo(expected));
+            Assert.That(
+                Request("adapty_ui_create_flow_view")["preferred_locales"],
+                JsonEqualTo(new JArray(expected))
+            );
         }
 
         [Test]
-        public void TheRetiredLocalePropertyReadsAndWritesTheFirstPreferredLocale()
+        public void NullPreferredLocalesFailWithWrongParamAndSendNothing()
         {
-            var property = typeof(AdaptyUICreateFlowViewParameters).GetProperty("Locale");
-            Assert.That(
-                property.GetCustomAttribute<ObsoleteAttribute>()?.IsError,
-                Is.True,
-                "Locale is meant to fail the build"
+            AdaptyError reported = null;
+            AdaptyUIFlowView view = null;
+
+            AdaptyUI.CreateFlowView(
+                Flow(),
+                null,
+                new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
+                    AdaptyUILocalizationStrategy.Custom((_, __) => "pt")
+                ),
+                (created, error) => (view, reported) = (created, error)
             );
 
-            var parameters = new AdaptyUICreateFlowViewParameters();
-            Assert.That(property.GetValue(parameters), Is.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(reported?.Code, Is.EqualTo(AdaptyErrorCode.WrongParam));
+                Assert.That(view, Is.Null);
+                Assert.That(_sent, Is.Empty);
+                Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero, "nothing to answer, so nothing registered");
+            });
+        }
 
-            parameters.SetPreferredLocales("pt-BR", "en");
-            Assert.That(property.GetValue(parameters), Is.EqualTo("pt-BR"));
+        /// <summary>
+        /// The 4.4 signatures and the old locale API fail the build with a message that points to
+        /// the preferred locales and the docs, as the native SDKs' old locale API does.
+        /// </summary>
+        [TestCase(typeof(AdaptyUI), "CreateFlowView", new[] { typeof(AdaptyFlow), typeof(Action<AdaptyUIFlowView, AdaptyError>) })]
+        [TestCase(typeof(AdaptyUI), "CreateFlowView", new[] { typeof(AdaptyFlow), typeof(AdaptyUICreateFlowViewParameters), typeof(Action<AdaptyUIFlowView, AdaptyError>) })]
+        [TestCase(typeof(AdaptyUICreateFlowViewParameters), "SetLocale", new[] { typeof(string) })]
+        public void TheRetiredSignaturesFailTheBuildPointingToTheDocs(Type type, string name, Type[] parameters)
+        {
+            var obsolete = type.GetMethod(name, parameters)?.GetCustomAttribute<ObsoleteAttribute>();
 
-            property.SetValue(parameters, "es");
-            Assert.That(parameters.PreferredLocales, Is.EqualTo(new[] { "es" }));
+            Assert.That(obsolete?.IsError, Is.True, "meant to fail the build");
+            Assert.That(obsolete.Message, Does.Contain("preferredLocales").And.Contain("https://adapty.io/docs/"));
+        }
 
-            property.SetValue(parameters, null);
-            Assert.That(parameters.PreferredLocales, Is.Empty);
+        [Test]
+        public void TheRetiredLocalePropertyFailsTheBuild()
+        {
+            var obsolete = typeof(AdaptyUICreateFlowViewParameters)
+                .GetProperty("Locale")
+                .GetCustomAttribute<ObsoleteAttribute>();
+
+            Assert.That(obsolete?.IsError, Is.True);
+            Assert.That(obsolete.Message, Is.EqualTo(AdaptyUI.PreferredLocalesRequired));
+        }
+
+        /// <summary>
+        /// Reached only by reflection, since the build refuses them: the old overloads build the
+        /// view in the flow's default localization, which is what they did in 4.6 before the break.
+        /// </summary>
+        [Test]
+        public void TheRetiredOverloadsSendNoPreferredLocales()
+        {
+            typeof(AdaptyUI)
+                .GetMethod("CreateFlowView", new[] { typeof(AdaptyFlow), typeof(Action<AdaptyUIFlowView, AdaptyError>) })
+                .Invoke(null, new object[] { Flow(), (Action<AdaptyUIFlowView, AdaptyError>)((_, __) => { }) });
+
+            Assert.That(Request("adapty_ui_create_flow_view")["preferred_locales"], JsonEqualTo(new JArray()));
         }
 
         [Test]
         public void ACustomStrategyNeedsAResolver() =>
             Assert.Throws<ArgumentNullException>(() => AdaptyUILocalizationStrategy.Custom(null));
-
-        /// <summary>
-        /// The old setter is an error to call, like the native SDKs' old locale API, but still maps
-        /// as they do, so code compiled against it before keeps its meaning.
-        /// </summary>
-        [TestCase("es", new[] { "es" })]
-        [TestCase(null, new string[0])]
-        [TestCase("", new string[0])]
-        public void TheRetiredSetLocaleMapsToOnePreferredLocale(string locale, string[] expected)
-        {
-            var parameters = new AdaptyUICreateFlowViewParameters().SetPreferredLocales("de", "fr");
-            var setLocale = typeof(AdaptyUICreateFlowViewParameters).GetMethod("SetLocale");
-
-            Assert.That(
-                setLocale.GetCustomAttribute<ObsoleteAttribute>()?.IsError,
-                Is.True,
-                "SetLocale is meant to fail the build"
-            );
-
-            setLocale.Invoke(parameters, new object[] { locale });
-
-            Assert.That(parameters.PreferredLocales, Is.EqualTo(expected));
-        }
 
         // --- the ask ---
 
@@ -327,8 +322,8 @@ namespace AdaptySDK.NextTests
 
             AdaptyUI.CreateFlowView(
                 Flow(),
+                new[] { "pt-BR", "en" },
                 new AdaptyUICreateFlowViewParameters()
-                    .SetPreferredLocales("pt-BR", "en")
                     .SetLocalizationStrategy(
                         AdaptyUILocalizationStrategy.Custom(
                             (preferred, source) =>
@@ -383,6 +378,7 @@ namespace AdaptySDK.NextTests
             AdaptyUIFlowView view = null;
             AdaptyUI.CreateFlowView(
                 Flow(),
+                new string[0],
                 new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
                     AdaptyUILocalizationStrategy.Custom((_, __) => { called = true; return "pt"; })
                 ),
@@ -408,6 +404,7 @@ namespace AdaptySDK.NextTests
 
             AdaptyUI.CreateFlowView(
                 Flow(),
+                new string[0],
                 new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
                     AdaptyUILocalizationStrategy.Custom((_, __) => "pt")
                 ),
@@ -566,6 +563,7 @@ namespace AdaptySDK.NextTests
                     var firstId = (string)request["localization_strategy"]["custom_id"];
                     AdaptyUI.CreateFlowView(
                         Flow(),
+                        new string[0],
                         new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
                             AdaptyUILocalizationStrategy.Custom((_, __) => "en")
                         ),
@@ -578,6 +576,7 @@ namespace AdaptySDK.NextTests
 
             AdaptyUI.CreateFlowView(
                 Flow(),
+                new string[0],
                 new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
                     AdaptyUILocalizationStrategy.Custom((_, __) => { firstAsked = true; return "pt"; })
                 ),
@@ -600,6 +599,7 @@ namespace AdaptySDK.NextTests
 
             AdaptyUI.CreateFlowView(
                 Flow(),
+                new string[0],
                 new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(strategy),
                 (_, __) => { }
             );
@@ -620,6 +620,7 @@ namespace AdaptySDK.NextTests
             {
                 AdaptyUI.CreateFlowView(
                     Flow(),
+                    new string[0],
                     new AdaptyUICreateFlowViewParameters().SetLocalizationStrategy(
                         AdaptyUILocalizationStrategy.Custom((_, __) => "pt")
                     ),
@@ -714,6 +715,7 @@ namespace AdaptySDK.NextTests
 
             AdaptyUI.CreateFlowView(
                 AdaptyJson.Deserialize<AdaptyFlow>(json.ToString()),
+                new string[0],
                 (_, __) => { }
             );
 

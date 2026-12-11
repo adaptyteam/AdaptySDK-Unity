@@ -608,14 +608,10 @@ namespace AdaptyExample
             // Create custom assets dictionary
             var customAssets = AdaptyCustomAssetsConfiguration.CreateCustomAssets();
 
+            // The demo's locale field may list several, comma-separated, in order of preference.
+            var preferredLocales = (locale ?? "").Split(',');
+
             var parameters = new AdaptyUICreateFlowViewParameters()
-                // The demo's locale field may list several, comma-separated, in order of preference.
-                .SetPreferredLocales(
-                    (locale ?? "")
-                        .Split(',')
-                        .Select(l => l.Trim())
-                        .Where(l => l.Length > 0)
-                )
                 .SetPreloadProducts(preloadProducts)
                 .SetCustomTags(
                     new Dictionary<string, string>
@@ -644,6 +640,7 @@ namespace AdaptyExample
 
             AdaptyUI.CreateFlowView(
                 flow,
+                preferredLocales,
                 parameters,
                 (view, error) =>
                 {

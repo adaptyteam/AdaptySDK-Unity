@@ -6,7 +6,7 @@ namespace AdaptySDK
 {
     /// <summary>
     /// How a flow localization is chosen from
-    /// <see cref="AdaptyUICreateFlowViewParameters.PreferredLocales"/>: a built-in
+    /// the preferred locales of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>: a built-in
     /// <see cref="AdaptyUILocalizationResolver"/>, or a custom resolver asked first.
     /// </summary>
     /// <example>

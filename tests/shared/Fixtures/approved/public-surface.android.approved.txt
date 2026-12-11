@@ -140,7 +140,6 @@ public AdaptySDK.AdaptyUICreateFlowViewParameters.EnableSafeAreaPaddings : Syste
 public AdaptySDK.AdaptyUICreateFlowViewParameters.LoadTimeout : System.Nullable<System.TimeSpan>
 public AdaptySDK.AdaptyUICreateFlowViewParameters.Locale : System.String { get; set; }
 public AdaptySDK.AdaptyUICreateFlowViewParameters.LocalizationStrategy : AdaptySDK.AdaptyUILocalizationStrategy { get; }
-public AdaptySDK.AdaptyUICreateFlowViewParameters.PreferredLocales : System.Collections.Generic.IReadOnlyList<System.String> { get; }
 public AdaptySDK.AdaptyUICreateFlowViewParameters.PreloadProducts : System.Nullable<System.Boolean>
 public AdaptySDK.AdaptyUICreateFlowViewParameters.ProductPurchaseParameters : System.Collections.Generic.IReadOnlyDictionary<AdaptySDK.AdaptyProductIdentifier, AdaptySDK.AdaptyPurchaseParameters> { get; }
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetCustomAssets(System.Collections.Generic.IReadOnlyDictionary<System.String, AdaptySDK.AdaptyCustomAsset> customAssets) : AdaptySDK.AdaptyUICreateFlowViewParameters
@@ -151,9 +150,6 @@ public AdaptySDK.AdaptyUICreateFlowViewParameters.SetEnableSafeAreaPaddings(Syst
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetLoadTimeout(System.Nullable<System.TimeSpan> loadTimeout) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetLocale(System.String locale) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetLocalizationStrategy(AdaptySDK.AdaptyUILocalizationStrategy localizationStrategy) : AdaptySDK.AdaptyUICreateFlowViewParameters
-public AdaptySDK.AdaptyUICreateFlowViewParameters.SetPreferredLocales(System.Collections.Generic.IEnumerable<System.String> preferredLocales) : AdaptySDK.AdaptyUICreateFlowViewParameters
-public AdaptySDK.AdaptyUICreateFlowViewParameters.SetPreferredLocales(System.String preferredLocale) : AdaptySDK.AdaptyUICreateFlowViewParameters
-public AdaptySDK.AdaptyUICreateFlowViewParameters.SetPreferredLocales(System.String[] preferredLocales) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetPreloadProducts(System.Nullable<System.Boolean> preloadProducts) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetProductPurchaseParameters(System.Collections.Generic.IReadOnlyDictionary<AdaptySDK.AdaptyProductIdentifier, AdaptySDK.AdaptyPurchaseParameters> productPurchaseParameters) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.ctor()
@@ -616,6 +612,8 @@ public static AdaptySDK.AdaptySubscriptionBillingPlan.op_Equality(AdaptySDK.Adap
 public static AdaptySDK.AdaptySubscriptionBillingPlan.op_Inequality(AdaptySDK.AdaptySubscriptionBillingPlan a, AdaptySDK.AdaptySubscriptionBillingPlan b) : System.Boolean
 public static AdaptySDK.AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow flow, AdaptySDK.AdaptyUICreateFlowViewParameters optionalParameters, System.Action<AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow flow, System.Action<AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError> completionHandler) : System.Void
+public static AdaptySDK.AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow flow, System.Collections.Generic.IReadOnlyList<System.String> preferredLocales, AdaptySDK.AdaptyUICreateFlowViewParameters optionalParameters, System.Action<AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError> completionHandler) : System.Void
+public static AdaptySDK.AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow flow, System.Collections.Generic.IReadOnlyList<System.String> preferredLocales, System.Action<AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.CreateOnboardingView(AdaptySDK.AdaptyOnboarding onboarding, AdaptySDK.AdaptyWebPresentation externalUrlsPresentation, System.Action<AdaptySDK.AdaptyUIOnboardingView, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.CreateOnboardingView(AdaptySDK.AdaptyOnboarding onboarding, System.Action<AdaptySDK.AdaptyUIOnboardingView, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.DestroyFlowView(AdaptySDK.AdaptyUIFlowView view, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void

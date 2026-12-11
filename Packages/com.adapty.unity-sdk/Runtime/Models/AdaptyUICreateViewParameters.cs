@@ -8,7 +8,7 @@ using UnityEngine.Scripting;
 namespace AdaptySDK
 {
     /// <summary>
-    /// The optional extras of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>: which localization
+    /// The optional extras of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>: which localization
     /// and layout to render, how long to wait, and the tags, timers and assets the flow substitutes
     /// into its layout.
     /// </summary>
@@ -20,32 +20,12 @@ namespace AdaptySDK
     [Preserve]
     public sealed partial class AdaptyUICreateFlowViewParameters
     {
-        [DataMember(Name = "preferred_locales", IsRequired = true)]
-        private List<string> _PreferredLocales = new List<string>();
-
-        /// <summary>
-        /// Locale identifiers in order of preference, such as <c>["pt-BR", "en"]</c>: usually the
-        /// languages of your app or of the device. The flow localization is chosen from them by
-        /// <see cref="LocalizationStrategy"/>. Empty by default, which builds the view in the
-        /// flow's default localization.
-        /// </summary>
-        /// <remarks>
-        /// A flow is localized when its view is built, not when the flow is fetched — this is the
-        /// only place that selects the localization. The built-in resolvers fall back to the flow's
-        /// default localization when nothing matches or the list is empty. A custom resolver, if
-        /// set, is asked first, also with an empty list. Up to 4.4 a view built without a locale
-        /// was requested in <c>en</c>; pass <c>"en"</c> to keep that.
-        /// <see cref="AdaptyUIFlowView.Locale"/> is the localization the view was built with.
-        /// </remarks>
-        [Preserve]
-        public IReadOnlyList<string> PreferredLocales =>
-            new ReadOnlyCollection<string>(_PreferredLocales);
-
         [DataMember(Name = "localization_strategy", IsRequired = true)]
         private AdaptyUILocalizationStrategy _LocalizationStrategy = AdaptyUILocalizationStrategy.Auto;
 
         /// <summary>
-        /// How the flow localization is chosen from <see cref="PreferredLocales"/>.
+        /// How the flow localization is chosen from the preferred locales passed to
+        /// <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>.
         /// <see cref="AdaptyUILocalizationStrategy.Auto"/> by default.
         /// </summary>
         [Preserve]
@@ -178,8 +158,7 @@ namespace AdaptySDK
                     ? "null"
                     : "{" + string.Join(", ", dictionary.Select(kv => $"{kv.Key}: {kv.Value}")) + "}";
 
-            return $"{nameof(PreferredLocales)}: [{string.Join(", ", PreferredLocales)}], "
-                + $"{nameof(LocalizationStrategy)}: {{{LocalizationStrategy}}}, "
+            return $"{nameof(LocalizationStrategy)}: {{{LocalizationStrategy}}}, "
                 + $"{nameof(CustomLayoutId)}: {CustomLayoutId}, "
                 + $"{nameof(LoadTimeout)}: {LoadTimeout}, "
                 + $"{nameof(PreloadProducts)}: {PreloadProducts}, "
@@ -188,52 +167,6 @@ namespace AdaptySDK
                 + $"{nameof(CustomAssets)}: {Render(CustomAssets)}, "
                 + $"{nameof(ProductPurchaseParameters)}: {Render(ProductPurchaseParameters)}, "
                 + $"{nameof(EnableSafeAreaPaddings)}: {EnableSafeAreaPaddings}";
-        }
-
-        /// <summary>
-        /// Sets <see cref="PreferredLocales"/> to this one identifier, or empties them when it is null
-        /// or blank, so a <c>string</c> variable that was passed to the retired <c>SetLocale</c> can
-        /// be passed here unchanged.
-        /// </summary>
-        /// <param name="preferredLocale">The locale identifier, such as "en" or "pt-BR". Null or blank means empty.</param>
-        public AdaptyUICreateFlowViewParameters SetPreferredLocales(string preferredLocale) =>
-            SetPreferredLocales(
-                string.IsNullOrWhiteSpace(preferredLocale) ? new string[0] : new[] { preferredLocale }
-            );
-
-        /// <summary>
-        /// Sets <see cref="PreferredLocales"/>, copying the list.
-        /// </summary>
-        /// <param name="preferredLocales">Locale identifiers in order of preference. None means empty.</param>
-        /// <exception cref="ArgumentException">An identifier is null or blank.</exception>
-        public AdaptyUICreateFlowViewParameters SetPreferredLocales(params string[] preferredLocales) =>
-            SetPreferredLocales((IEnumerable<string>)preferredLocales);
-
-        /// <summary>
-        /// Sets <see cref="PreferredLocales"/>, copying the list.
-        /// </summary>
-        /// <param name="preferredLocales">Locale identifiers in order of preference. Null means empty.</param>
-        /// <exception cref="ArgumentException">An identifier is null or blank.</exception>
-        public AdaptyUICreateFlowViewParameters SetPreferredLocales(IEnumerable<string> preferredLocales)
-        {
-            var copy = new List<string>();
-            if (preferredLocales != null)
-            {
-                foreach (var locale in preferredLocales)
-                {
-                    if (string.IsNullOrWhiteSpace(locale))
-                    {
-                        throw new ArgumentException(
-                            "A preferred locale is null or blank.",
-                            nameof(preferredLocales)
-                        );
-                    }
-                    copy.Add(locale);
-                }
-            }
-
-            _PreferredLocales = copy;
-            return this;
         }
 
         /// <summary>

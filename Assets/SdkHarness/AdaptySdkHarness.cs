@@ -329,6 +329,8 @@ namespace AdaptyExample.SdkHarness
             var candidates = new[] { typeof(Adapty), typeof(AdaptyUI) }
                 .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
                 .Where(m => m.Name == method)
+                // A signature that fails the build (the 4.4 CreateFlowView) is not one an app can call.
+                .Where(m => m.GetCustomAttribute<ObsoleteAttribute>()?.IsError != true)
                 .ToList();
 
             if (candidates.Count == 0)
@@ -646,7 +648,7 @@ namespace AdaptyExample.SdkHarness
                     continue;
                 }
 
-                // An array never goes to a string overload (SetPreferredLocales has both).
+                // An array never goes to a string overload, should a setter have both.
                 var setter = builderType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
                     .Where(m => !(property.Value is JArray && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(string)))
                     .FirstOrDefault(m => m.GetParameters().Length == 1 && string.Equals(m.Name, "Set" + property.Name, StringComparison.OrdinalIgnoreCase))
