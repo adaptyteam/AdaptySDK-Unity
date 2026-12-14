@@ -80,7 +80,13 @@
     "variations": []
   },
   "load_timeout": 12,
-  "locale": "es",
+  "localization_strategy": {
+    "resolver": "legacy"
+  },
   "method": "adapty_ui_create_flow_view",
+  "preferred_locales": [
+    "es",
+    "pt-BR"
+  ],
   "preload_products": true
 }

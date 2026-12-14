@@ -138,7 +138,8 @@ public AdaptySDK.AdaptyUICreateFlowViewParameters.CustomTags : System.Collection
 public AdaptySDK.AdaptyUICreateFlowViewParameters.CustomTimers : System.Collections.Generic.IReadOnlyDictionary<System.String, System.DateTime> { get; }
 public AdaptySDK.AdaptyUICreateFlowViewParameters.EnableSafeAreaPaddings : System.Nullable<System.Boolean>
 public AdaptySDK.AdaptyUICreateFlowViewParameters.LoadTimeout : System.Nullable<System.TimeSpan>
-public AdaptySDK.AdaptyUICreateFlowViewParameters.Locale : System.String
+public AdaptySDK.AdaptyUICreateFlowViewParameters.Locale : System.String { get; set; }
+public AdaptySDK.AdaptyUICreateFlowViewParameters.LocalizationStrategy : AdaptySDK.AdaptyUILocalizationStrategy { get; }
 public AdaptySDK.AdaptyUICreateFlowViewParameters.PreloadProducts : System.Nullable<System.Boolean>
 public AdaptySDK.AdaptyUICreateFlowViewParameters.ProductPurchaseParameters : System.Collections.Generic.IReadOnlyDictionary<AdaptySDK.AdaptyProductIdentifier, AdaptySDK.AdaptyPurchaseParameters> { get; }
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetCustomAssets(System.Collections.Generic.IReadOnlyDictionary<System.String, AdaptySDK.AdaptyCustomAsset> customAssets) : AdaptySDK.AdaptyUICreateFlowViewParameters
@@ -148,9 +149,11 @@ public AdaptySDK.AdaptyUICreateFlowViewParameters.SetCustomTimers(System.Collect
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetEnableSafeAreaPaddings(System.Nullable<System.Boolean> enableSafeAreaPaddings) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetLoadTimeout(System.Nullable<System.TimeSpan> loadTimeout) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetLocale(System.String locale) : AdaptySDK.AdaptyUICreateFlowViewParameters
+public AdaptySDK.AdaptyUICreateFlowViewParameters.SetLocalizationStrategy(AdaptySDK.AdaptyUILocalizationStrategy localizationStrategy) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetPreloadProducts(System.Nullable<System.Boolean> preloadProducts) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetProductPurchaseParameters(System.Collections.Generic.IReadOnlyDictionary<AdaptySDK.AdaptyProductIdentifier, AdaptySDK.AdaptyPurchaseParameters> productPurchaseParameters) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.ctor()
+public AdaptySDK.AdaptyUICustomLocalizationResolver.ctor(System.Object object, System.IntPtr method)
 public AdaptySDK.AdaptyUIDialogActionType.value__ : System.Int32
 public AdaptySDK.AdaptyUIDialogConfiguration.Content : System.String
 public AdaptySDK.AdaptyUIDialogConfiguration.DefaultActionTitle : System.String
@@ -172,6 +175,9 @@ public AdaptySDK.AdaptyUIFlowView.Present(System.Action<AdaptySDK.AdaptyError> c
 public AdaptySDK.AdaptyUIFlowView.SendAppMessage(System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> payload, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public AdaptySDK.AdaptyUIFlowView.VariationId : System.String
 public AdaptySDK.AdaptyUIIOSPresentationStyle.value__ : System.Int32
+public AdaptySDK.AdaptyUILocalizationResolver.value__ : System.Int32
+public AdaptySDK.AdaptyUILocalizationSource.DefaultLocale : System.String { get; }
+public AdaptySDK.AdaptyUILocalizationSource.Locales : System.Collections.Generic.IReadOnlyList<System.String> { get; }
 public AdaptySDK.AdaptyUIMediaCacheConfiguration.DiskStorageSizeLimit : System.Nullable<System.Int32>
 public AdaptySDK.AdaptyUIMediaCacheConfiguration.MemoryStorageCountLimit : System.Nullable<System.Int32>
 public AdaptySDK.AdaptyUIMediaCacheConfiguration.MemoryStorageTotalCostLimit : System.Nullable<System.Int32>
@@ -237,6 +243,7 @@ public enum AdaptySDK.AdaptySubscriptionRenewalType : System.IComparable, System
 public enum AdaptySDK.AdaptySubscriptionUpdateReplacementMode : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptyUIDialogActionType : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptyUIIOSPresentationStyle : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
+public enum AdaptySDK.AdaptyUILocalizationResolver : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptyUIUserActionType : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptyWebPresentation : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AppTrackingTransparencyStatus : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
@@ -292,6 +299,8 @@ public override AdaptySDK.AdaptySubscriptionUpdateParameters.ToString() : System
 public override AdaptySDK.AdaptyUICreateFlowViewParameters.ToString() : System.String
 public override AdaptySDK.AdaptyUIDialogConfiguration.ToString() : System.String
 public override AdaptySDK.AdaptyUIFlowView.ToString() : System.String
+public override AdaptySDK.AdaptyUILocalizationSource.ToString() : System.String
+public override AdaptySDK.AdaptyUILocalizationStrategy.ToString() : System.String
 public override AdaptySDK.AdaptyUIMediaCacheConfiguration.ToString() : System.String
 public override AdaptySDK.AdaptyUIOnboardingMeta.ToString() : System.String
 public override AdaptySDK.AdaptyUIOnboardingView.ToString() : System.String
@@ -458,6 +467,8 @@ public readonly AdaptySDK.AdaptySubscriptionPhase.SubscriptionPeriod : AdaptySDK
 public readonly AdaptySDK.AdaptySubscriptionPricingTerms.BillingPeriod : AdaptySDK.AdaptySubscriptionPeriod
 public readonly AdaptySDK.AdaptySubscriptionPricingTerms.BillingPrice : AdaptySDK.AdaptyPrice
 public readonly AdaptySDK.AdaptySubscriptionPricingTerms.CommitmentInfo : AdaptySDK.AdaptySubscriptionCommitmentInfo
+public readonly AdaptySDK.AdaptyUILocalizationStrategy.CustomResolver : AdaptySDK.AdaptyUICustomLocalizationResolver
+public readonly AdaptySDK.AdaptyUILocalizationStrategy.Resolver : AdaptySDK.AdaptyUILocalizationResolver
 public readonly AdaptySDK.AdaptyUIOnboardingMeta.OnboardingId : System.String
 public readonly AdaptySDK.AdaptyUIOnboardingMeta.ScreenClientId : System.String
 public readonly AdaptySDK.AdaptyUIOnboardingMeta.ScreenIndex : System.Int32
@@ -522,8 +533,11 @@ public sealed class AdaptySDK.AdaptySubscriptionPhase
 public sealed class AdaptySDK.AdaptySubscriptionPricingTerms
 public sealed class AdaptySDK.AdaptySubscriptionUpdateParameters
 public sealed class AdaptySDK.AdaptyUICreateFlowViewParameters
+public sealed class AdaptySDK.AdaptyUICustomLocalizationResolver : System.MulticastDelegate, System.ICloneable, System.Runtime.Serialization.ISerializable
 public sealed class AdaptySDK.AdaptyUIDialogConfiguration
 public sealed class AdaptySDK.AdaptyUIFlowView
+public sealed class AdaptySDK.AdaptyUILocalizationSource
+public sealed class AdaptySDK.AdaptyUILocalizationStrategy
 public sealed class AdaptySDK.AdaptyUIMediaCacheConfiguration
 public sealed class AdaptySDK.AdaptyUIOnboardingMeta
 public sealed class AdaptySDK.AdaptyUIOnboardingView
@@ -598,6 +612,8 @@ public static AdaptySDK.AdaptySubscriptionBillingPlan.op_Equality(AdaptySDK.Adap
 public static AdaptySDK.AdaptySubscriptionBillingPlan.op_Inequality(AdaptySDK.AdaptySubscriptionBillingPlan a, AdaptySDK.AdaptySubscriptionBillingPlan b) : System.Boolean
 public static AdaptySDK.AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow flow, AdaptySDK.AdaptyUICreateFlowViewParameters optionalParameters, System.Action<AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow flow, System.Action<AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError> completionHandler) : System.Void
+public static AdaptySDK.AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow flow, System.Collections.Generic.IReadOnlyList<System.String> preferredLocales, AdaptySDK.AdaptyUICreateFlowViewParameters optionalParameters, System.Action<AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError> completionHandler) : System.Void
+public static AdaptySDK.AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow flow, System.Collections.Generic.IReadOnlyList<System.String> preferredLocales, System.Action<AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.CreateOnboardingView(AdaptySDK.AdaptyOnboarding onboarding, AdaptySDK.AdaptyWebPresentation externalUrlsPresentation, System.Action<AdaptySDK.AdaptyUIOnboardingView, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.CreateOnboardingView(AdaptySDK.AdaptyOnboarding onboarding, System.Action<AdaptySDK.AdaptyUIOnboardingView, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.DestroyFlowView(AdaptySDK.AdaptyUIFlowView view, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
@@ -613,6 +629,8 @@ public static AdaptySDK.AdaptyUI.RequestAppReview(System.Action<AdaptySDK.Adapty
 public static AdaptySDK.AdaptyUI.SendAppMessage(AdaptySDK.AdaptyUIFlowView view, System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> payload, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.ShowDialog(AdaptySDK.AdaptyUIFlowView view, AdaptySDK.AdaptyUIDialogConfiguration configuration, System.Action<AdaptySDK.AdaptyUIDialogActionType, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.AdaptyUI.ShowDialog(AdaptySDK.AdaptyUIOnboardingView view, AdaptySDK.AdaptyUIDialogConfiguration configuration, System.Action<AdaptySDK.AdaptyUIDialogActionType, AdaptySDK.AdaptyError> completionHandler) : System.Void
+public static AdaptySDK.AdaptyUILocalizationStrategy.Custom(AdaptySDK.AdaptyUICustomLocalizationResolver customResolver) : AdaptySDK.AdaptyUILocalizationStrategy
+public static AdaptySDK.AdaptyUILocalizationStrategy.Custom(AdaptySDK.AdaptyUICustomLocalizationResolver customResolver, AdaptySDK.AdaptyUILocalizationResolver fallbackResolver) : AdaptySDK.AdaptyUILocalizationStrategy
 public static class AdaptySDK.Adapty
 public static class AdaptySDK.AdaptyUI
 public static const AdaptySDK.AdaptyErrorCode.ActivateOnceError : AdaptySDK.AdaptyErrorCode = 3005
@@ -726,6 +744,9 @@ public static const AdaptySDK.AdaptyUIDialogActionType.Primary : AdaptySDK.Adapt
 public static const AdaptySDK.AdaptyUIDialogActionType.Secondary : AdaptySDK.AdaptyUIDialogActionType = 1
 public static const AdaptySDK.AdaptyUIIOSPresentationStyle.FullScreen : AdaptySDK.AdaptyUIIOSPresentationStyle = 0
 public static const AdaptySDK.AdaptyUIIOSPresentationStyle.PageSheet : AdaptySDK.AdaptyUIIOSPresentationStyle = 1
+public static const AdaptySDK.AdaptyUILocalizationResolver.Auto : AdaptySDK.AdaptyUILocalizationResolver = 0
+public static const AdaptySDK.AdaptyUILocalizationResolver.Legacy : AdaptySDK.AdaptyUILocalizationResolver = 2
+public static const AdaptySDK.AdaptyUILocalizationResolver.System : AdaptySDK.AdaptyUILocalizationResolver = 1
 public static const AdaptySDK.AdaptyUIUserActionType.Close : AdaptySDK.AdaptyUIUserActionType = 0
 public static const AdaptySDK.AdaptyUIUserActionType.Custom : AdaptySDK.AdaptyUIUserActionType = 3
 public static const AdaptySDK.AdaptyUIUserActionType.OpenUrl : AdaptySDK.AdaptyUIUserActionType = 2
@@ -752,6 +773,12 @@ public static readonly AdaptySDK.AdaptyStoreMessageType.PriceIncreaseConsent : A
 public static readonly AdaptySDK.AdaptyStoreMessageType.WinBackOffer : AdaptySDK.AdaptyStoreMessageType
 public static readonly AdaptySDK.AdaptySubscriptionBillingPlan.Monthly : AdaptySDK.AdaptySubscriptionBillingPlan
 public static readonly AdaptySDK.AdaptySubscriptionBillingPlan.UpFront : AdaptySDK.AdaptySubscriptionBillingPlan
+public static readonly AdaptySDK.AdaptyUILocalizationStrategy.Auto : AdaptySDK.AdaptyUILocalizationStrategy
+public static readonly AdaptySDK.AdaptyUILocalizationStrategy.Legacy : AdaptySDK.AdaptyUILocalizationStrategy
+public static readonly AdaptySDK.AdaptyUILocalizationStrategy.System : AdaptySDK.AdaptyUILocalizationStrategy
 public virtual AdaptySDK.AdaptyExternalAttributionProvider.Equals(AdaptySDK.AdaptyExternalAttributionProvider other) : System.Boolean
 public virtual AdaptySDK.AdaptyStoreMessageType.Equals(AdaptySDK.AdaptyStoreMessageType other) : System.Boolean
 public virtual AdaptySDK.AdaptySubscriptionBillingPlan.Equals(AdaptySDK.AdaptySubscriptionBillingPlan other) : System.Boolean
+public virtual AdaptySDK.AdaptyUICustomLocalizationResolver.BeginInvoke(System.Collections.Generic.IReadOnlyList<System.String> preferredLocales, AdaptySDK.AdaptyUILocalizationSource source, System.AsyncCallback callback, System.Object object) : System.IAsyncResult
+public virtual AdaptySDK.AdaptyUICustomLocalizationResolver.EndInvoke(System.IAsyncResult result) : System.String
+public virtual AdaptySDK.AdaptyUICustomLocalizationResolver.Invoke(System.Collections.Generic.IReadOnlyList<System.String> preferredLocales, AdaptySDK.AdaptyUILocalizationSource source) : System.String

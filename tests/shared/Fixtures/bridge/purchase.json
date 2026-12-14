@@ -1,0 +1,133 @@
+{
+  "MAKE_PURCHASE_REQUEST": {
+    "method": "make_purchase",
+    "product": {
+      "vendor_product_id": "com.example.vip",
+      "adapty_product_id": "adapty_vip",
+      "access_level_id": "vip_premium",
+      "product_type": "subscription",
+      "paywall_product_index": 0,
+      "paywall_variation_id": "variation_vip",
+      "paywall_ab_test_name": "test_ab_vip",
+      "paywall_name": "VIP Paywall"
+    }
+  },
+  "MAKE_PURCHASE_RESPONSE_SUCCESS": {
+    "success": {
+      "type": "success",
+      "profile": {
+        "profile_id": "profile_123",
+        "customer_user_id": "user_123",
+        "segment_hash": "segment_abc",
+        "is_test_user": false,
+        "timestamp": 1704067200000,
+        "paid_access_levels": {
+          "vip_premium": {
+            "id": "vip_premium",
+            "is_active": true,
+            "vendor_product_id": "com.example.vip",
+            "store": "app_store",
+            "activated_at": "2024-01-01T00:00:00.000Z",
+            "renewed_at": "2024-01-01T00:00:00.000Z",
+            "will_renew": true,
+            "is_in_grace_period": false,
+            "expires_at": "2024-02-01T00:00:00.000Z",
+            "is_lifetime": false,
+            "starts_at": "2024-01-01T00:00:00.000Z",
+            "is_refund": false
+          }
+        }
+      }
+    }
+  },
+  "MAKE_PURCHASE_RESPONSE_CANCELLED": {
+    "success": {
+      "type": "user_cancelled"
+    }
+  },
+  "RESTORE_PURCHASES_REQUEST": {
+    "method": "restore_purchases"
+  },
+  "RESTORE_PURCHASES_RESPONSE_WITH_PREMIUM": {
+    "success": {
+      "profile_id": "restored_profile_123",
+      "segment_hash": "restored_hash",
+      "is_test_user": false,
+      "timestamp": -1,
+      "custom_attributes": {},
+      "paid_access_levels": {
+        "premium": {
+          "id": "premium",
+          "is_active": true,
+          "vendor_product_id": "com.example.premium",
+          "store": "app_store",
+          "activated_at": "2026-01-01T00:00:00Z",
+          "is_lifetime": false,
+          "will_renew": true,
+          "is_in_grace_period": false,
+          "is_refund": false
+        }
+      },
+      "subscriptions": {},
+      "non_subscriptions": {}
+    }
+  },
+  "REPORT_TRANSACTION_REQUEST": {
+    "method": "report_transaction",
+    "transaction_id": "transaction_12345"
+  },
+  "REPORT_TRANSACTION_REQUEST_WITH_VARIATION": {
+    "method": "report_transaction",
+    "transaction_id": "transaction_12345",
+    "variation_id": "variation_abc"
+  },
+  "REPORT_TRANSACTION_REQUEST_WITH_JWS": {
+    "method": "report_transaction",
+    "transaction_id": "transaction_12345",
+    "variation_id": "variation_abc",
+    "apple_jws_transaction": "jws_transaction_abc"
+  },
+  "REPORT_TRANSACTION_RESPONSE_SUCCESS": {
+    "success": true
+  },
+  "MAKE_PROMOTED_PURCHASE_REQUEST": {
+    "method": "make_promoted_purchase",
+    "product": {
+      "purchase_intent_id": "purchase_intent_1",
+      "vendor_product_id": "yearly.premium.6999",
+      "subscription": {
+        "pricing_terms": {
+          "billing_plan_id": "monthly"
+        }
+      }
+    }
+  },
+  "MAKE_PROMOTED_PURCHASE_RESPONSE_SUCCESS": {
+    "success": {
+      "type": "success",
+      "profile": {
+        "profile_id": "profile_123",
+        "customer_user_id": "user_123",
+        "segment_hash": "segment_abc",
+        "is_test_user": false,
+        "timestamp": 1704067200000,
+        "paid_access_levels": {
+          "vip_premium": {
+            "id": "vip_premium",
+            "is_active": true,
+            "vendor_product_id": "com.example.vip",
+            "store": "app_store",
+            "activated_at": "2024-01-01T00:00:00.000Z",
+            "renewed_at": "2024-01-01T00:00:00.000Z",
+            "will_renew": true,
+            "is_in_grace_period": false,
+            "expires_at": "2024-02-01T00:00:00.000Z",
+            "is_lifetime": false,
+            "starts_at": "2024-01-01T00:00:00.000Z",
+            "is_refund": false
+          }
+        }
+      }
+    }
+  }
+}

@@ -7,25 +7,21 @@ name: JSON layer tests
 # configuration of its own, not the absence of one. The fourth is iOS with ADAPTY_KIDS_MODE, the
 # one define that changes what goes on the wire rather than what compiles.
 
+# Every change runs the suite: it takes a few minutes, and a path filter only had to miss one
+# input (cross_platform.yaml, read by the bridge schema and coverage gates) to let a breaking
+# change through untested. A pull request runs it once; push covers the long-lived branches only,
+# so a commit on a pull request's branch is not run twice.
 on:
   push:
-    branches: ["**"]
-    paths:
-      - "Packages/com.adapty.unity-sdk/Runtime/**"
-      # The suite links two Editor sources as well - AdaptyManifest and AdaptyIOSKidsModeTrait, the
-      # two that edit a build file by text - so a change to one of them has to run it.
-      - "Packages/com.adapty.unity-sdk/Editor/**"
-      - "tests/**"
-      - ".github/workflows/json-layer-tests.yml"
+    branches: [main, dev, "release/**"]
   pull_request:
-    paths:
-      - "Packages/com.adapty.unity-sdk/Runtime/**"
-      # The suite links two Editor sources as well - AdaptyManifest and AdaptyIOSKidsModeTrait, the
-      # two that edit a build file by text - so a change to one of them has to run it.
-      - "Packages/com.adapty.unity-sdk/Editor/**"
-      - "tests/**"
-      - ".github/workflows/json-layer-tests.yml"
   workflow_dispatch:
+
+# A newer commit on the same pull request supersedes the run in progress. A push to a long-lived
+# branch is a merge, and each one keeps its own full run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:

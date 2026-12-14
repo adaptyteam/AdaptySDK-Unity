@@ -4,6 +4,23 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.6.0] - 2026-12-14
+
+### Breaking Changes
+
+👉 See the [migration guide](https://adapty.io/docs/migration-to-unity-sdk-46) for the full details.
+
+- `AdaptyUI.CreateFlowView` requires `preferredLocales`, which replaces `SetLocale` — pass a list of locales, or an empty array for the flow's default localization. `SetLocalizationStrategy` sets how the locales are matched.
+
+### Changed
+
+- A flow downloads only the localization selected for the user instead of all its languages.
+- [iOS] AdaptySDK-iOS 4.6.1. [Android] AdaptySDK-Android 4.6.0.
+
+### Fixed
+
+- Flow layout and rendering fixes; on iOS, the plugin also compiles next to Unity IAP 5 and other Swift code that exposes StoreKit types.
+
 ## [4.4.0] - 2026-11-30
 
 ### Breaking Changes

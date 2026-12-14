@@ -1,0 +1,38 @@
+{
+  "SET_LOG_LEVEL_REQUEST": {
+    "method": "set_log_level",
+    "value": "error"
+  },
+  "SET_LOG_LEVEL_RESPONSE": {
+    "success": true
+  },
+  "SET_FALLBACK_REQUEST_WITH_ASSET_ID": {
+    "method": "set_fallback",
+    "asset_id": "fallback_asset_123"
+  },
+  "SET_FALLBACK_REQUEST_WITH_PATH": {
+    "method": "set_fallback",
+    "path": "/path/to/fallback.json"
+  },
+  "SET_FALLBACK_RESPONSE_SUCCESS": {
+    "success": true
+  },
+  "SET_INTEGRATION_IDENTIFIER_REQUEST": {
+    "method": "set_integration_identifiers",
+    "key_values": {
+      "appmetrica_device_id": "device_123",
+      "appmetrica_profile_id": "profile_456"
+    }
+  },
+  "SET_INTEGRATION_IDENTIFIER_RESPONSE_SUCCESS": {
+    "success": true
+  },
+  "UPDATE_EXTERNAL_ATTRIBUTION_DATA_REQUEST": {
+    "method": "update_external_attribution_data",
+    "attribution": "{\"campaign\":\"summer_sale\",\"source\":\"google\"}",
+    "provider": "appsflyer"
+  },
+  "UPDATE_EXTERNAL_ATTRIBUTION_DATA_RESPONSE_SUCCESS": {
+    "success": true
+  }
+}

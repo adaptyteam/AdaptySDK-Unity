@@ -1,0 +1,29 @@
+{
+  "IDENTIFY_REQUEST": {
+    "method": "identify",
+    "customer_user_id": "user_12345"
+  },
+  "IDENTIFY_REQUEST_WITH_APP_ACCOUNT_TOKEN": {
+    "method": "identify",
+    "customer_user_id": "user_12345",
+    "parameters": {
+      "app_account_token": "ios_token_abc"
+    }
+  },
+  "IDENTIFY_REQUEST_WITH_ANDROID_ACCOUNT": {
+    "method": "identify",
+    "customer_user_id": "user_12345",
+    "parameters": {
+      "obfuscated_account_id": "android_account_xyz"
+    }
+  },
+  "IDENTIFY_RESPONSE_SUCCESS": {
+    "success": true
+  },
+  "LOGOUT_REQUEST": {
+    "method": "logout"
+  },
+  "LOGOUT_RESPONSE_SUCCESS": {
+    "success": true
+  }
+}

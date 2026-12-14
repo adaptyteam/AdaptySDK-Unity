@@ -21,8 +21,8 @@ namespace AdaptyExample
         public const string DefaultPlacementId = "rt.RegTestPaywall1";
 
         /// <summary>
-        /// The localization the flow view is built with. A flow itself is not localized at fetch time,
-        /// so this is passed to AdaptyUICreateFlowViewParameters, not to GetFlow.
+        /// The preferred locales the flow view is built with, comma-separated. A flow itself is not
+        /// localized at fetch time, so they are passed to AdaptyUI.CreateFlowView, not to GetFlow.
         /// </summary>
         public TMP_InputField PlacementLocaleTextField;
 
