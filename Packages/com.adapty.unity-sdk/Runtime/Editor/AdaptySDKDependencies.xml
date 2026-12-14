@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <dependencies>
-  <remoteSwiftPackage url="https://github.com/adaptyteam/AdaptySDK-iOS.git" version="4.4.1">
+  <remoteSwiftPackage url="https://github.com/adaptyteam/AdaptySDK-iOS.git" version="4.6.1">
     <swiftPackage name="Adapty"/>
     <swiftPackage name="AdaptyUI"/>
     <!-- The custom elements resolver protocol; AdaptyUI links this module already. -->

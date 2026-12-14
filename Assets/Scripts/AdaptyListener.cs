@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using AdaptySDK;
 using UnityEngine;
 
@@ -607,8 +608,10 @@ namespace AdaptyExample
             // Create custom assets dictionary
             var customAssets = AdaptyCustomAssetsConfiguration.CreateCustomAssets();
 
+            // The demo's locale field may list several, comma-separated, in order of preference.
+            var preferredLocales = (locale ?? "").Split(',');
+
             var parameters = new AdaptyUICreateFlowViewParameters()
-                .SetLocale(string.IsNullOrEmpty(locale) ? null : locale)
                 .SetPreloadProducts(preloadProducts)
                 .SetCustomTags(
                     new Dictionary<string, string>
@@ -637,6 +640,7 @@ namespace AdaptyExample
 
             AdaptyUI.CreateFlowView(
                 flow,
+                preferredLocales,
                 parameters,
                 (view, error) =>
                 {

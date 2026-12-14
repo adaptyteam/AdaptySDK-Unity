@@ -69,5 +69,18 @@
         }
       }
     }
+  },
+  "EVENT_FLOW_VIEW_DID_ASK_LOCALIZATION": {
+    "id": "flow_view_did_ask_localization",
+    "event_id": "evt-1",
+    "resolver_id": "res-1",
+    "preferred_locales": [
+      "pt-BR"
+    ],
+    "locales": [
+      "en",
+      "pt"
+    ],
+    "default_locale": "en"
   }
 }

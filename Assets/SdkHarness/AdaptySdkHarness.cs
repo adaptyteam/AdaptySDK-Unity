@@ -329,6 +329,8 @@ namespace AdaptyExample.SdkHarness
             var candidates = new[] { typeof(Adapty), typeof(AdaptyUI) }
                 .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
                 .Where(m => m.Name == method)
+                // A signature that fails the build (the 4.4 CreateFlowView) is not one an app can call.
+                .Where(m => m.GetCustomAttribute<ObsoleteAttribute>()?.IsError != true)
                 .ToList();
 
             if (candidates.Count == 0)
@@ -499,6 +501,45 @@ namespace AdaptyExample.SdkHarness
                 return items;
             }
 
+            // A custom localization resolver is code, so it is scripted instead:
+            // {"custom": "pt", "fallback": "legacy", "delayMs": 3000, "throw": false}. Each ask is
+            // recorded as localization_resolver_asked with what the SDK handed over.
+            if (inner == typeof(AdaptyUILocalizationStrategy) && token is JObject script && script.ContainsKey("custom"))
+            {
+                var answer = script["custom"].Type == JTokenType.Null ? null : script["custom"].Value<string>();
+                // A null key means the same as an absent one.
+                var fallback = script["fallback"] is JToken fallbackToken && fallbackToken.Type != JTokenType.Null
+                    ? (AdaptyUILocalizationResolver)Read(fallbackToken, typeof(AdaptyUILocalizationResolver), serializer)
+                    : AdaptyUILocalizationResolver.Auto;
+                var delayMs = script["delayMs"]?.Value<int?>() ?? 0;
+                var fail = script["throw"]?.Value<bool?>() ?? false;
+
+                return AdaptyUILocalizationStrategy.Custom(
+                    (preferred, source) =>
+                    {
+                        Record(
+                            "localization_resolver_asked",
+                            ("preferredLocales", preferred),
+                            ("locales", source.Locales),
+                            ("defaultLocale", source.DefaultLocale),
+                            ("answer", answer),
+                            ("delayMs", delayMs),
+                            ("throw", fail)
+                        );
+                        if (delayMs > 0)
+                        {
+                            Thread.Sleep(delayMs);
+                        }
+                        if (fail)
+                        {
+                            throw new InvalidOperationException("SdkHarness: scripted localization resolver failure");
+                        }
+                        return answer;
+                    },
+                    fallback
+                );
+            }
+
             // Custom tags and timers: a string-keyed map, value by value.
             if (token is JObject map && inner.IsGenericType && inner.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)
                 && inner.GetGenericArguments()[0] == typeof(string))
@@ -607,7 +648,9 @@ namespace AdaptyExample.SdkHarness
                     continue;
                 }
 
+                // An array never goes to a string overload, should a setter have both.
                 var setter = builderType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                    .Where(m => !(property.Value is JArray && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(string)))
                     .FirstOrDefault(m => m.GetParameters().Length == 1 && string.Equals(m.Name, "Set" + property.Name, StringComparison.OrdinalIgnoreCase))
                     // or a one-argument method by its own name, e.g. RemoveCustomAttribute
                     ?? builderType.GetMethods(BindingFlags.Public | BindingFlags.Instance)

@@ -31,7 +31,11 @@
     },
     "preload_products": true,
     "load_timeout": 5,
-    "enable_safe_area_paddings": true
+    "enable_safe_area_paddings": true,
+    "preferred_locales": [],
+    "localization_strategy": {
+      "resolver": "auto"
+    }
   },
   "ADAPTY_UI_CREATE_FLOW_VIEW_RESPONSE": {
     "success": {
@@ -149,6 +153,14 @@
     "success": true
   },
   "ADAPTY_UI_REQUEST_APP_REVIEW_RESPONSE_SUCCESS": {
+    "success": true
+  },
+  "FLOW_VIEW_DID_ANSWER_LOCALIZATION_REQUEST": {
+    "method": "flow_view_did_answer_localization",
+    "event_id": "evt-1",
+    "result": "pt"
+  },
+  "FLOW_VIEW_DID_ANSWER_LOCALIZATION_RESPONSE_SUCCESS": {
     "success": true
   }
 }

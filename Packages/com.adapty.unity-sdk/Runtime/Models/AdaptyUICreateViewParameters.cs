@@ -8,9 +8,9 @@ using UnityEngine.Scripting;
 namespace AdaptySDK
 {
     /// <summary>
-    /// The optional extras of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>: which localization
-    /// and layout to render, how long to wait, and the tags, timers and assets the flow substitutes
-    /// into its layout.
+    /// The optional extras of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>: how the
+    /// localization is chosen from the preferred locales passed there, which layout to render,
+    /// how long to wait, and the tags, timers and assets the flow substitutes into its layout.
     /// </summary>
     /// <remarks>
     /// A dictionary handed to a setter is copied, so writing into your own copy afterwards does
@@ -18,19 +18,18 @@ namespace AdaptySDK
     /// </remarks>
     [DataContract]
     [Preserve]
-    public sealed class AdaptyUICreateFlowViewParameters
+    public sealed partial class AdaptyUICreateFlowViewParameters
     {
+        [DataMember(Name = "localization_strategy", IsRequired = true)]
+        private AdaptyUILocalizationStrategy _LocalizationStrategy = AdaptyUILocalizationStrategy.Auto;
+
         /// <summary>
-        /// The identifier of the localization to render the flow with, e.g. "en", "es", "fr".
-        /// When null, <c>en</c> is requested rather than the flow's default localization.
+        /// How the flow localization is chosen from the preferred locales passed to
+        /// <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>.
+        /// <see cref="AdaptyUILocalizationStrategy.Auto"/> by default.
         /// </summary>
-        /// <remarks>
-        /// A flow is localized when its view is built, not when the flow is fetched — this is the only place
-        /// that selects the localization. When the requested localization does not exist in the flow, its
-        /// default localization is used.
-        /// </remarks>
-        [DataMember(Name = "locale")]
-        public string Locale;
+        [Preserve]
+        public AdaptyUILocalizationStrategy LocalizationStrategy => _LocalizationStrategy;
 
         /// <summary>
         /// The identifier of the layout to render, instead of the one the flow resolves for the
@@ -159,7 +158,7 @@ namespace AdaptySDK
                     ? "null"
                     : "{" + string.Join(", ", dictionary.Select(kv => $"{kv.Key}: {kv.Value}")) + "}";
 
-            return $"{nameof(Locale)}: {Locale}, "
+            return $"{nameof(LocalizationStrategy)}: {{{LocalizationStrategy}}}, "
                 + $"{nameof(CustomLayoutId)}: {CustomLayoutId}, "
                 + $"{nameof(LoadTimeout)}: {LoadTimeout}, "
                 + $"{nameof(PreloadProducts)}: {PreloadProducts}, "
@@ -171,12 +170,14 @@ namespace AdaptySDK
         }
 
         /// <summary>
-        /// Sets <see cref="Locale"/>.
+        /// Sets <see cref="LocalizationStrategy"/>.
         /// </summary>
-        /// <param name="locale">The localization to render the flow with, such as "en" or "es".</param>
-        public AdaptyUICreateFlowViewParameters SetLocale(string locale)
+        /// <param name="localizationStrategy">How the localization is chosen. Null means <see cref="AdaptyUILocalizationStrategy.Auto"/>.</param>
+        public AdaptyUICreateFlowViewParameters SetLocalizationStrategy(
+            AdaptyUILocalizationStrategy localizationStrategy
+        )
         {
-            Locale = locale;
+            _LocalizationStrategy = localizationStrategy ?? AdaptyUILocalizationStrategy.Auto;
             return this;
         }
 

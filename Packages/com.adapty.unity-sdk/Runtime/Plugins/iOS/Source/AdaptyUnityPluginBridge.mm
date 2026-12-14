@@ -1,5 +1,9 @@
 #import <Foundation/Foundation.h>
 #include "AdaptyUnityPluginCallback.h"
+// Before the Swift header: Objective-C++ skips its `@import` lines, so a framework the header
+// needs must be imported here. StoreKit is the one other Swift in UnityFramework is known to
+// expose (Unity IAP 5: SKPaymentTransactionObserver).
+#import <StoreKit/StoreKit.h>
 #include "UnityFramework/UnityFramework-Swift.h"
 
 static NSString * cstringToString(const char *str) {

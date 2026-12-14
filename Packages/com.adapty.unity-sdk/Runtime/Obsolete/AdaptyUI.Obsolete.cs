@@ -8,6 +8,38 @@ namespace AdaptySDK
     public static partial class AdaptyUI
     {
         /// <summary>
+        /// The compile error of every flow view API that 4.6 retired for the required
+        /// preferred locales, the counterpart of the native SDKs' <c>unavailable</c> message.
+        /// </summary>
+        internal const string PreferredLocalesRequired =
+            "CreateFlowView now takes preferredLocales, in order of preference: pass the languages to show the flow in, "
+            + "or an empty array for the flow's default localization. See https://adapty.io/docs/unity-localizations-and-locale-codes";
+
+        /// <summary>
+        /// Retired in 4.6: pass the preferred locales.
+        /// </summary>
+        /// <param name="flow">The flow to build a view for.</param>
+        /// <param name="completionHandler">The action that will be called with the result.</param>
+        [Obsolete(PreferredLocalesRequired, true)]
+        public static void CreateFlowView(
+            AdaptyFlow flow,
+            Action<AdaptyUIFlowView, AdaptyError> completionHandler
+        ) => CreateFlowView(flow, new string[0], null, completionHandler);
+
+        /// <summary>
+        /// Retired in 4.6: pass the preferred locales.
+        /// </summary>
+        /// <param name="flow">The flow to build a view for.</param>
+        /// <param name="optionalParameters">The optional parameters.</param>
+        /// <param name="completionHandler">The action that will be called with the result.</param>
+        [Obsolete(PreferredLocalesRequired, true)]
+        public static void CreateFlowView(
+            AdaptyFlow flow,
+            AdaptyUICreateFlowViewParameters optionalParameters,
+            Action<AdaptyUIFlowView, AdaptyError> completionHandler
+        ) => CreateFlowView(flow, new string[0], optionalParameters, completionHandler);
+
+        /// <summary>
         /// Creates an onboarding view from an AdaptyOnboarding object.
         /// </summary>
         /// <remarks>

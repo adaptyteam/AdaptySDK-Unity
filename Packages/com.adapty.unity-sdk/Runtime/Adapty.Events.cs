@@ -202,6 +202,52 @@ namespace AdaptySDK
                 : value.ToObject<T>(AdaptyJson.CreateSerializerFor(typeof(T)));
         }
 
+        /// <summary>
+        /// Asks the custom resolver a <c>flow_view_did_ask_localization</c> names, and returns what
+        /// it chose. Null leaves the choice to the fallback resolver.
+        /// </summary>
+        /// <remarks>
+        /// The event carries no view: it arrives while the view is still being built, so it is not
+        /// a listener's business and needs no listener to be set. An id the flow does not have is
+        /// passed on as it is - the native side ignores it and falls back - with a warning, since
+        /// that is a bug in the resolver.
+        /// </remarks>
+        private static string ResolveLocalization(JObject parameters)
+        {
+            var resolverId = Required<string>(parameters, "resolver_id");
+            var resolver = AdaptyUILocalizationResolvers.Find(resolverId);
+            if (resolver is null)
+            {
+                return null;
+            }
+
+            var preferredLocales = Required<List<string>>(parameters, "preferred_locales");
+            var locales = Required<List<string>>(parameters, "locales");
+            var source = new AdaptyUILocalizationSource(
+                locales,
+                Optional<string>(parameters, "default_locale")
+            );
+
+            string result = null;
+            AdaptyCallbacks.InvokeSafe(
+                () => result = resolver(new ReadOnlyCollection<string>(preferredLocales), source),
+                "Failed to invoke AdaptyUICustomLocalizationResolver"
+            );
+
+            if (result != null && result != source.DefaultLocale && !locales.Contains(result))
+            {
+                Debug.LogWarning(
+                    string.Format(
+                        "[Adapty] The custom localization resolver returned '{0}', which the flow does not have; the fallback resolver chooses instead. Return one of {1}, spelled exactly the same, or null.",
+                        result,
+                        source
+                    )
+                );
+            }
+
+            return result;
+        }
+
         private static void Dispatch(string id, JObject parameters)
         {
             switch (id)
@@ -441,6 +487,24 @@ namespace AdaptySDK
                                 ),
                             "Failed to invoke IAdaptyFlowsEventsListener.FlowViewDidReceiveAnalyticEvent(..)"
                         );
+                        return;
+                    }
+                case "flow_view_did_ask_localization":
+                    {
+                        // Without its id an ask cannot be answered: the native side lets it time
+                        // out. With one, it is answered whatever happens below - with no result
+                        // when the resolver is unknown, says nothing, or throws - so view creation
+                        // never waits for the timeout on the SDK's account.
+                        var eventId = Required<string>(parameters, "event_id");
+                        string result = null;
+                        try
+                        {
+                            result = ResolveLocalization(parameters);
+                        }
+                        finally
+                        {
+                            AdaptyUI.FlowViewAnswerLocalization(eventId, result);
+                        }
                         return;
                     }
                 case "flow_view_did_ask_permission":

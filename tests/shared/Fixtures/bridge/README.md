@@ -19,11 +19,11 @@ the test says why next to the adjustment: a flow carries `is_tracking_purchases:
 Editor; `set_integration_identifiers` sends one key per call; `adapty_ui_send_app_message` makes
 its own `message_id`.
 
-106 of the 109 samples are played. The other three have nothing in Unity to play them:
+109 of the 112 samples are played. The other three have nothing in Unity to play them:
 `SET_FALLBACK_REQUEST_WITH_ASSET_ID` (Unity's `SetFallback` takes a file name and sends a path on
 every platform), and the replies `ADAPTY_UI_OPEN_URL_RESPONSE_SUCCESS` and
 `ADAPTY_UI_REQUEST_APP_REVIEW_RESPONSE_SUCCESS`, which answer requests RN has no sample for. All
-109 are still validated against the contract below.
+112 are still validated against the contract below.
 
 Two gates sit beside the contract tests:
 
@@ -51,7 +51,7 @@ fixtures.
 ## Source
 
 - Repository: `adaptyteam/AdaptySDK-React-Native`
-- Commit: `536a9737f5695ba65300eaa6035bad0e13c2510d`
+- Commit: `c93298bb2bd7ae430a37974d158a8857b7c3c95e` (branch `release/4.6.0`, on `@adapty/core` 4.6.0-dev.717c34c)
 - Paths: `src/__tests__/integration/shared/bridge-samples/*.ts` and
   `src/__tests__/integration/adapty-handler/bridge-samples-event-adapty-handler.ts`
 

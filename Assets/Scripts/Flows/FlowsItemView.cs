@@ -53,7 +53,7 @@ namespace AdaptyExample
         }
 
         private string RequestedLocale =>
-            string.IsNullOrEmpty(this.PlacementLocale) ? "null" : this.PlacementLocale;
+            string.IsNullOrEmpty(this.PlacementLocale) ? "[]" : this.PlacementLocale;
 
         private AdaptyFlow m_flow;
         private List<ProductButton> m_productButtons = new List<ProductButton>(3);
