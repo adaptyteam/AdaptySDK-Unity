@@ -88,5 +88,20 @@
     "es",
     "pt-BR"
   ],
-  "preload_products": true
+  "preload_products": true,
+  "start_payload": {
+    "isReturning": true,
+    "items": [
+      1,
+      null,
+      "two"
+    ],
+    "level": 3,
+    "nested": {
+      "k": "v"
+    },
+    "ratio": 0.5,
+    "referrer": null,
+    "userName": "Ada"
+  }
 }

@@ -1,0 +1,3 @@
+{
+  "method": "get_server_refund_saver_settings"
+}

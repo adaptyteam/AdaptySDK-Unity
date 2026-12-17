@@ -188,6 +188,48 @@ namespace AdaptySDK.NextTests
             });
         }
 
+        /// <summary>
+        /// The start payload moves the request into a dictionary so the transport can encode it;
+        /// the custom id added to the strategy before that has to survive the move.
+        /// </summary>
+        [Test]
+        public void ACustomStrategyAndAStartPayloadAreSentTogether()
+        {
+            var parameters = new AdaptyUICreateFlowViewParameters()
+                .SetLocalizationStrategy(AdaptyUILocalizationStrategy.Custom((_, __) => null))
+                .SetStartPayload(new Dictionary<string, object> { { "userName", "Ann" } });
+
+            AdaptyUI.CreateFlowView(Flow(), new[] { "pt-BR" }, parameters, (_, __) => { });
+
+            var request = Request("adapty_ui_create_flow_view");
+            Assert.Multiple(() =>
+            {
+                Assert.That((string)request["localization_strategy"]["custom_id"], Does.Match("^[0-9a-f]{32}$"));
+                Assert.That(request["start_payload"], JsonEqualTo(JObject.Parse("{\"userName\":\"Ann\"}")));
+                Assert.That(request["preferred_locales"], JsonEqualTo(JArray.Parse("[\"pt-BR\"]")));
+            });
+        }
+
+        [Test]
+        public void AStartPayloadThatCannotBeEncodedLeavesNoResolverBehind()
+        {
+            var loop = new Dictionary<string, object>();
+            loop["self"] = loop;
+            var parameters = new AdaptyUICreateFlowViewParameters()
+                .SetLocalizationStrategy(AdaptyUILocalizationStrategy.Custom((_, __) => "pt"))
+                .SetStartPayload(loop);
+
+            AdaptyError error = null;
+            AdaptyUI.CreateFlowView(Flow(), new string[0], parameters, (_, e) => error = e);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(error?.Code, Is.EqualTo(AdaptyErrorCode.WrongParam));
+                Assert.That(_sent, Is.Empty, "nothing should have reached the bridge");
+                Assert.That(AdaptyUILocalizationResolvers.Count, Is.Zero, "the resolver was left registered");
+            });
+        }
+
         [Test]
         public void ANullStrategyMeansAuto()
         {

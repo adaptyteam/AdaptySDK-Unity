@@ -72,6 +72,17 @@ namespace AdaptySDK.NextTests
             {
                 AccessLevel(profile.AccessLevels[level.Name], level.Value);
             }
+
+            var currencies = (JObject)sample["virtual_currencies"] ?? new JObject();
+            Assert.That(profile.VirtualCurrencies.Keys, Is.EquivalentTo(currencies.Properties().Select(p => p.Name)));
+            foreach (var currency in currencies.Properties())
+            {
+                Assert.That(
+                    profile.VirtualCurrencies[currency.Name].Available,
+                    Is.EqualTo((long)currency.Value["available"]),
+                    currency.Name
+                );
+            }
         }
 
         public static void AccessLevel(AdaptyProfile.AccessLevel level, JToken sample)
