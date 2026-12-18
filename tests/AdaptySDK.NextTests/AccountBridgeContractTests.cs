@@ -87,6 +87,7 @@ namespace AdaptySDK.NextTests
         [TestCase("GET_PROFILE_RESPONSE_WITH_CUSTOM_ATTRS")]
         [TestCase("GET_PROFILE_RESPONSE_WITH_PREMIUM")]
         [TestCase("GET_PROFILE_RESPONSE_PLAY_STORE_OFFER")]
+        [TestCase("GET_PROFILE_RESPONSE_WITH_VIRTUAL_CURRENCIES")]
         public void GetProfileSendsTheBareRequestAndDecodesTheProfile(string name)
         {
             var reply = BridgeSamples.Get("profile", name);

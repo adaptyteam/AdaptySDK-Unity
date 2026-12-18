@@ -4,6 +4,39 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.8.0] - Unreleased
+
+### Breaking Changes
+
+- `AdaptyRefundPreference` is a sealed class instead of an enum: the contract made the value an
+  open set, since `GetServerRefundSaverSettings` returns whatever the server stores. The
+  `NoPreference`, `Grant` and `Decline` members keep their names, so
+  `UpdateAppStoreRefundPreference(AdaptyRefundPreference.Grant, …)` compiles as before. A `switch`
+  with `case AdaptyRefundPreference.Grant:` does not — compare with `==`, or switch on `RawValue` —
+  and neither does a cast to or from `int`. A null preference now fails with
+  `AdaptyErrorCode.WrongParam`.
+
+### Added
+
+- `AdaptyProfile.VirtualCurrencies`: the user's virtual currency balances, keyed by the currency
+  identifier configured in the Adapty Dashboard, each an `AdaptyVirtualCurrencyBalance` with its
+  `Available` amount. Empty when the profile has none.
+- `AdaptyUICreateFlowViewParameters.SetStartPayload`: an object the flow's script receives as
+  `SDKEnv.startPayload` when it starts. A payload that cannot be written as JSON fails
+  `CreateFlowView` with `WrongParam` before anything is sent.
+- [iOS] `Adapty.GetServerRefundSaverSettings`: the user's Refund Saver consent, the app's default
+  consent and the refund preference, as stored on the Adapty server. An update sent from the app
+  is stored at least 15 minutes later. On Android the call completes with null and no error.
+- [iOS] `AdaptyRefundPreference.GrantProrated`.
+
+### Changed
+
+- [iOS] AdaptySDK-iOS 4.8.0. [Android] AdaptySDK-Android 4.8.0 (AdaptyUI 4.8.1).
+- A flow's custom tags starting with `VC_` are reserved for virtual currency balances
+  (`VC_<CURRENCY_ID>`), which the flow fills from the profile.
+- [Android] `OpenWebPaywall` fails with `WrongParam` when no browser can open the page, instead of
+  succeeding, and a malformed web purchase URL fails with `DecodingFailed` instead of `WrongParam`.
+
 ## [4.6.0] - 2026-12-14
 
 ### Breaking Changes
