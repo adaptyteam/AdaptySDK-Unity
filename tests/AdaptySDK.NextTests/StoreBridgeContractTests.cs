@@ -13,7 +13,8 @@ namespace AdaptySDK.NextTests
     /// <summary>
     /// The App Store calls against RN's <c>ios-specific</c> and <c>store-messages</c> samples:
     /// present_code_redemption_sheet, update_collecting_refund_data_consent,
-    /// update_refund_preference, get_pending_store_message_types and show_store_messages.
+    /// update_refund_preference, get_server_refund_saver_settings, get_pending_store_message_types
+    /// and show_store_messages.
     /// </summary>
     [TestFixture]
     public class StoreBridgeContractTests
@@ -63,6 +64,46 @@ namespace AdaptySDK.NextTests
             BridgeExpect.Succeeds(done => Adapty.UpdateAppStoreRefundPreference(AdaptyRefundPreference.Grant, done));
 
             _bridge.AssertSentExactly("update_refund_preference", request);
+        }
+
+        [Test]
+        public void GetServerRefundSaverSettingsSendsTheBareRequestAndDecodesTheSettings()
+        {
+            var reply = BridgeSamples.Get(IOS, "GET_SERVER_REFUND_SAVER_SETTINGS_RESPONSE_SUCCESS");
+            _bridge.Reply("get_server_refund_saver_settings", reply.ToString());
+
+            AdaptyRefundSaverSettings settings = null;
+            AdaptyError error = null;
+            Adapty.GetServerRefundSaverSettings((value, e) => (settings, error) = (value, e));
+
+            _bridge.AssertSentExactly(
+                "get_server_refund_saver_settings",
+                BridgeSamples.Get(IOS, "GET_SERVER_REFUND_SAVER_SETTINGS_REQUEST")
+            );
+            Assert.That(error, Is.Null);
+            // The sample leaves the consent out: never set by the app.
+            Assert.That(reply["success"]["collecting_refund_data_consent"], Is.Null, "the sample should leave the consent out");
+            Assert.That(settings.CollectingRefundDataConsent, Is.Null);
+            Assert.That(
+                settings.AppDefaultCollectingRefundDataConsent,
+                Is.EqualTo((bool)reply["success"]["collecting_refund_data_default"])
+            );
+            Assert.That(settings.RefundPreference.RawValue, Is.EqualTo((string)reply["success"]["refund_preference"]));
+            Assert.That(settings.RefundPreference, Is.EqualTo(AdaptyRefundPreference.GrantProrated));
+        }
+
+        [Test]
+        public void GetServerRefundSaverSettingsErrorReplyIsMappedToAnAdaptyError()
+        {
+            var sample = BridgeSamples.Get(IOS, "GET_SERVER_REFUND_SAVER_SETTINGS_RESPONSE_ERROR");
+            _bridge.Reply("get_server_refund_saver_settings", sample.ToString());
+
+            AdaptyRefundSaverSettings settings = null;
+            AdaptyError error = null;
+            Adapty.GetServerRefundSaverSettings((value, e) => (settings, error) = (value, e));
+
+            Assert.That(settings, Is.Null);
+            BridgeExpect.Error(error, sample);
         }
 
         [Test]

@@ -39,6 +39,35 @@ namespace AdaptySDK.NextTests
                 ModelSnapshot.Render(AdaptyJson.Deserialize<AdaptyProfile>(Snapshots.LoadResponse(fixture)))
             );
 
+        /// <summary>
+        /// The contract leaves the preference open: a value the server adds later decodes with its
+        /// own raw value instead of failing the whole reply.
+        /// </summary>
+        [Test]
+        public void RefundSaverSettingsKeepAPreferenceThisVersionDoesNotKnow()
+        {
+            var settings = AdaptyJson.Deserialize<AdaptyRefundSaverSettings>(
+                "{\"collecting_refund_data_default\":true,\"refund_preference\":\"grant_later\"}"
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(settings.RefundPreference.RawValue, Is.EqualTo("grant_later"));
+                Assert.That(settings.RefundPreference, Is.EqualTo(new AdaptyRefundPreference("grant_later")));
+                Assert.That(settings.RefundPreference == AdaptyRefundPreference.Grant, Is.False);
+            });
+        }
+
+        [TestCase("refund-saver-settings-full")]
+        [TestCase("refund-saver-settings-minimal")]
+        public void RefundSaverSettings(string fixture) =>
+            Snapshots.Matches(
+                fixture,
+                ModelSnapshot.Render(
+                    AdaptyJson.Deserialize<AdaptyRefundSaverSettings>(Snapshots.LoadResponse(fixture))
+                )
+            );
+
         [TestCase("flow-full")]
         [TestCase("flow-minimal")]
         public void Flow(string fixture) =>

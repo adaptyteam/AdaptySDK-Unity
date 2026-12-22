@@ -62,6 +62,32 @@ namespace AdaptySDK.NextTests
             Assert.That(view.VariationId, Is.EqualTo((string)reply["success"]["variation_id"]));
         }
 
+        [Test]
+        public void CreateFlowViewSendsTheStartPayload()
+        {
+            var request = BridgeSamples.Get(Module, "ADAPTY_UI_CREATE_FLOW_VIEW_REQUEST_WITH_START_PAYLOAD");
+            var reply = BridgeSamples.Get(Module, "ADAPTY_UI_CREATE_FLOW_VIEW_RESPONSE");
+            _bridge.Reply("adapty_ui_create_flow_view", reply.ToString());
+
+            var parameters = new AdaptyUICreateFlowViewParameters()
+                .SetPreloadProducts((bool)request["preload_products"])
+                .SetLoadTimeout(TimeSpan.FromSeconds((double)request["load_timeout"]))
+                .SetEnableSafeAreaPaddings((bool)request["enable_safe_area_paddings"])
+                .SetStartPayload(StartPayload(request));
+            AdaptyUIFlowView view = null;
+            AdaptyError error = null;
+            AdaptyUI.CreateFlowView(
+                BridgeExpect.Decode<AdaptyFlow>(request["flow"]),
+                request["preferred_locales"].ToObject<string[]>(),
+                parameters,
+                (value, e) => (view, error) = (value, e)
+            );
+
+            _bridge.AssertSentExactly("adapty_ui_create_flow_view", BridgeExpect.WithUnityFlowDefaults(request));
+            Assert.That(error, Is.Null);
+            Assert.That(view.Id, Is.EqualTo((string)reply["success"]["id"]));
+        }
+
         [TestCase("ADAPTY_UI_PRESENT_FLOW_VIEW_REQUEST_FULL_SCREEN", AdaptyUIIOSPresentationStyle.FullScreen)]
         [TestCase("ADAPTY_UI_PRESENT_FLOW_VIEW_REQUEST_PAGE_SHEET", AdaptyUIIOSPresentationStyle.PageSheet)]
         public void PresentFlowViewSendsTheViewAndThePresentationStyle(string sample, AdaptyUIIOSPresentationStyle style)
@@ -213,6 +239,17 @@ namespace AdaptySDK.NextTests
             );
             Assert.That(view, Is.Not.Null);
             return view;
+        }
+
+        private static IReadOnlyDictionary<string, object> StartPayload(JToken request)
+        {
+            var payload = new Dictionary<string, object>();
+            foreach (var entry in (JObject)request["start_payload"])
+            {
+                payload[entry.Key] = entry.Value.ToObject<object>();
+            }
+
+            return payload;
         }
 
         private static IReadOnlyDictionary<string, object> Payload(JToken request)

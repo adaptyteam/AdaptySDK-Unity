@@ -14,11 +14,13 @@
     "SegmentId": "8f14e45fceea167a",
     "Subscriptions (property)": {},
     "Version": 1753876800000,
+    "VirtualCurrencies (property)": {},
     "_AccessLevels": {},
     "_AppliedExternalAttributionProviders": [],
     "_CustomAttributes": {},
     "_NonSubscriptions": {},
-    "_Subscriptions": {}
+    "_Subscriptions": {},
+    "_VirtualCurrencies": {}
   },
   "Type": "Success (2)"
 }

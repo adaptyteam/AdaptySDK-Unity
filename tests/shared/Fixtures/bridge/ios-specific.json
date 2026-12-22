@@ -18,5 +18,20 @@
   },
   "UPDATE_REFUND_PREFERENCE_RESPONSE_SUCCESS": {
     "success": true
+  },
+  "GET_SERVER_REFUND_SAVER_SETTINGS_REQUEST": {
+    "method": "get_server_refund_saver_settings"
+  },
+  "GET_SERVER_REFUND_SAVER_SETTINGS_RESPONSE_SUCCESS": {
+    "success": {
+      "collecting_refund_data_default": true,
+      "refund_preference": "grant_prorated"
+    }
+  },
+  "GET_SERVER_REFUND_SAVER_SETTINGS_RESPONSE_ERROR": {
+    "error": {
+      "adapty_code": 2002,
+      "message": "not activated"
+    }
   }
 }

@@ -118,6 +118,17 @@ namespace AdaptySDK
         [Preserve]
         public IReadOnlyDictionary<string, IReadOnlyList<NonSubscription>> NonSubscriptions { get; private set; }
 
+        [DataMember(Name = "virtual_currencies")]
+        private readonly Dictionary<string, AdaptyVirtualCurrencyBalance> _VirtualCurrencies =
+            new Dictionary<string, AdaptyVirtualCurrencyBalance>();
+
+        /// <summary>
+        /// The profile's virtual currency balances, keyed by the currency identifier configured in
+        /// the Adapty Dashboard. Empty when the profile has none.
+        /// </summary>
+        [Preserve]
+        public IReadOnlyDictionary<string, AdaptyVirtualCurrencyBalance> VirtualCurrencies { get; private set; }
+
         [DataMember(Name = "timestamp", IsRequired = true)]
         internal readonly Int64 Version;
 
@@ -155,6 +166,9 @@ namespace AdaptySDK
             }
             NonSubscriptions = new ReadOnlyDictionary<string, IReadOnlyList<NonSubscription>>(
                 nonSubscriptions
+            );
+            VirtualCurrencies = new ReadOnlyDictionary<string, AdaptyVirtualCurrencyBalance>(
+                _VirtualCurrencies
             );
         }
 
@@ -197,6 +211,13 @@ namespace AdaptySDK
                         )
                         + "}";
 
+            var virtualCurrenciesStr =
+                VirtualCurrencies == null
+                    ? "null"
+                    : "{"
+                        + string.Join(", ", VirtualCurrencies.Select(kv => $"{kv.Key}: [{kv.Value}]"))
+                        + "}";
+
             return $"{nameof(ProfileId)}: {ProfileId}, "
                 + $"{nameof(SegmentId)}: {SegmentId}, "
                 + $"{nameof(CustomerUserId)}: {CustomerUserId}, "
@@ -205,6 +226,7 @@ namespace AdaptySDK
                 + $"{nameof(AccessLevels)}: {accessLevelsStr}, "
                 + $"{nameof(Subscriptions)}: {subscriptionsStr}, "
                 + $"{nameof(NonSubscriptions)}: {nonSubscriptionsStr}, "
+                + $"{nameof(VirtualCurrencies)}: {virtualCurrenciesStr}, "
                 + $"{nameof(Version)}: {Version}, "
                 + $"{nameof(IsTestUser)}: {IsTestUser}";
         }

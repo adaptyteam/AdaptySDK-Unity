@@ -1,0 +1,5 @@
+{
+  "collecting_refund_data_consent": false,
+  "collecting_refund_data_default": true,
+  "refund_preference": "grant_prorated"
+}

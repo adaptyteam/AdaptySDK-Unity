@@ -21,7 +21,12 @@
         }
       },
       "subscriptions": {},
-      "non_subscriptions": {}
+      "non_subscriptions": {},
+      "virtual_currencies": {
+        "coins": {
+          "available": 75
+        }
+      }
     }
   },
   "EVENT_DID_RECEIVE_PROMOTED_PURCHASE": {
