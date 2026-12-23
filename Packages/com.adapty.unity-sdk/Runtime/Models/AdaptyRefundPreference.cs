@@ -50,6 +50,10 @@ namespace AdaptySDK
         /// <summary>
         /// Ask the App Store to grant a prorated refund.
         /// </summary>
+        /// <remarks>
+        /// The server stores it but returns it as <see cref="Grant"/> from
+        /// <see cref="Adapty.GetServerRefundSaverSettings(Action{AdaptyRefundSaverSettings, AdaptyError})"/>.
+        /// </remarks>
         public static readonly AdaptyRefundPreference GrantProrated = new("grant_prorated");
 
         /// <summary>
