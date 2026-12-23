@@ -1,0 +1,10 @@
+{
+  "$type": "AdaptyRefundSaverSettings",
+  "AppDefaultCollectingRefundDataConsent": true,
+  "CollectingRefundDataConsent": false,
+  "RefundPreference (property)": {
+    "$type": "AdaptyRefundPreference",
+    "RawValue": "grant_prorated"
+  },
+  "_RefundPreference": "grant_prorated"
+}

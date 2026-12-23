@@ -133,6 +133,16 @@
     }
   },
   "Version": 1753876800000,
+  "VirtualCurrencies (property)": {
+    "coins": {
+      "$type": "AdaptyVirtualCurrencyBalance",
+      "Available": 120
+    },
+    "gems": {
+      "$type": "AdaptyVirtualCurrencyBalance",
+      "Available": 3000000000
+    }
+  },
   "_AccessLevels": {
     "premium": {
       "$type": "AccessLevel",
@@ -253,6 +263,16 @@
       "VendorTransactionId": "GPA.3300-0000-0000-00001",
       "WillRenew": false,
       "_BillingPlan": null
+    }
+  },
+  "_VirtualCurrencies": {
+    "coins": {
+      "$type": "AdaptyVirtualCurrencyBalance",
+      "Available": 120
+    },
+    "gems": {
+      "$type": "AdaptyVirtualCurrencyBalance",
+      "Available": 3000000000
     }
   }
 }

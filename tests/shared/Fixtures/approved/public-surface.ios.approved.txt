@@ -85,6 +85,7 @@ public AdaptySDK.AdaptyProfile.AppliedExternalAttributionProviders : System.Coll
 public AdaptySDK.AdaptyProfile.CustomAttributes : System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> { get; }
 public AdaptySDK.AdaptyProfile.NonSubscriptions : System.Collections.Generic.IReadOnlyDictionary<System.String, System.Collections.Generic.IReadOnlyList<AdaptySDK.NonSubscription>> { get; }
 public AdaptySDK.AdaptyProfile.Subscriptions : System.Collections.Generic.IReadOnlyDictionary<System.String, AdaptySDK.Subscription> { get; }
+public AdaptySDK.AdaptyProfile.VirtualCurrencies : System.Collections.Generic.IReadOnlyDictionary<System.String, AdaptySDK.AdaptyVirtualCurrencyBalance> { get; }
 public AdaptySDK.AdaptyProfileGender.value__ : System.Int32
 public AdaptySDK.AdaptyProfileParameters+Builder.Build() : AdaptySDK.AdaptyProfileParameters
 public AdaptySDK.AdaptyProfileParameters+Builder.RemoveCustomAttribute(System.String key) : AdaptySDK.Builder
@@ -118,7 +119,8 @@ public AdaptySDK.AdaptyPurchaseParametersBuilder.SetIsOfferPersonalized(System.N
 public AdaptySDK.AdaptyPurchaseParametersBuilder.SetSubscriptionUpdateParams(AdaptySDK.AdaptySubscriptionUpdateParameters subscriptionUpdateParams) : AdaptySDK.AdaptyPurchaseParametersBuilder
 public AdaptySDK.AdaptyPurchaseParametersBuilder.ctor()
 public AdaptySDK.AdaptyPurchaseResultType.value__ : System.Int32
-public AdaptySDK.AdaptyRefundPreference.value__ : System.Int32
+public AdaptySDK.AdaptyRefundPreference.ctor(System.String rawValue)
+public AdaptySDK.AdaptyRefundSaverSettings.RefundPreference : AdaptySDK.AdaptyRefundPreference { get; }
 public AdaptySDK.AdaptyRemoteConfig.Dictionary : System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> { get; }
 public AdaptySDK.AdaptyServerCluster.value__ : System.Int32
 public AdaptySDK.AdaptyStoreMessageType.ctor(System.String rawValue)
@@ -152,6 +154,8 @@ public AdaptySDK.AdaptyUICreateFlowViewParameters.SetLocale(System.String locale
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetLocalizationStrategy(AdaptySDK.AdaptyUILocalizationStrategy localizationStrategy) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetPreloadProducts(System.Nullable<System.Boolean> preloadProducts) : AdaptySDK.AdaptyUICreateFlowViewParameters
 public AdaptySDK.AdaptyUICreateFlowViewParameters.SetProductPurchaseParameters(System.Collections.Generic.IReadOnlyDictionary<AdaptySDK.AdaptyProductIdentifier, AdaptySDK.AdaptyPurchaseParameters> productPurchaseParameters) : AdaptySDK.AdaptyUICreateFlowViewParameters
+public AdaptySDK.AdaptyUICreateFlowViewParameters.SetStartPayload(System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> startPayload) : AdaptySDK.AdaptyUICreateFlowViewParameters
+public AdaptySDK.AdaptyUICreateFlowViewParameters.StartPayload : System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object> { get; }
 public AdaptySDK.AdaptyUICreateFlowViewParameters.ctor()
 public AdaptySDK.AdaptyUICustomLocalizationResolver.ctor(System.Object object, System.IntPtr method)
 public AdaptySDK.AdaptyUIDialogActionType.value__ : System.Int32
@@ -234,7 +238,6 @@ public enum AdaptySDK.AdaptyLogLevel : System.IComparable, System.IConvertible, 
 public enum AdaptySDK.AdaptyPaymentMode : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptyProfileGender : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptyPurchaseResultType : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
-public enum AdaptySDK.AdaptyRefundPreference : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptyServerCluster : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptyStoreMessagesHandling : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
 public enum AdaptySDK.AdaptySubscriptionOfferType : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
@@ -283,6 +286,10 @@ public override AdaptySDK.AdaptyProfileParameters.ToString() : System.String
 public override AdaptySDK.AdaptyPromotedProduct.ToString() : System.String
 public override AdaptySDK.AdaptyPurchaseParameters.ToString() : System.String
 public override AdaptySDK.AdaptyPurchaseResult.ToString() : System.String
+public override AdaptySDK.AdaptyRefundPreference.Equals(System.Object obj) : System.Boolean
+public override AdaptySDK.AdaptyRefundPreference.GetHashCode() : System.Int32
+public override AdaptySDK.AdaptyRefundPreference.ToString() : System.String
+public override AdaptySDK.AdaptyRefundSaverSettings.ToString() : System.String
 public override AdaptySDK.AdaptyStoreMessageType.Equals(System.Object obj) : System.Boolean
 public override AdaptySDK.AdaptyStoreMessageType.GetHashCode() : System.Int32
 public override AdaptySDK.AdaptyStoreMessageType.ToString() : System.String
@@ -305,6 +312,7 @@ public override AdaptySDK.AdaptyUIMediaCacheConfiguration.ToString() : System.St
 public override AdaptySDK.AdaptyUIOnboardingMeta.ToString() : System.String
 public override AdaptySDK.AdaptyUIOnboardingView.ToString() : System.String
 public override AdaptySDK.AdaptyUIUserAction.ToString() : System.String
+public override AdaptySDK.AdaptyVirtualCurrencyBalance.ToString() : System.String
 public readonly AdaptySDK.AdaptyCustomerIdentity.AndroidObfuscatedAccountId : System.String
 public readonly AdaptySDK.AdaptyCustomerIdentity.IosAppAccountToken : System.Guid
 public readonly AdaptySDK.AdaptyError.Code : AdaptySDK.AdaptyErrorCode
@@ -439,6 +447,9 @@ public readonly AdaptySDK.AdaptyPurchaseResult.AppleJWSTransaction : System.Stri
 public readonly AdaptySDK.AdaptyPurchaseResult.GooglePurchaseToken : System.String
 public readonly AdaptySDK.AdaptyPurchaseResult.Profile : AdaptySDK.AdaptyProfile
 public readonly AdaptySDK.AdaptyPurchaseResult.Type : AdaptySDK.AdaptyPurchaseResultType
+public readonly AdaptySDK.AdaptyRefundPreference.RawValue : System.String
+public readonly AdaptySDK.AdaptyRefundSaverSettings.AppDefaultCollectingRefundDataConsent : System.Boolean
+public readonly AdaptySDK.AdaptyRefundSaverSettings.CollectingRefundDataConsent : System.Nullable<System.Boolean>
 public readonly AdaptySDK.AdaptyRemoteConfig.Data : System.String
 public readonly AdaptySDK.AdaptyRemoteConfig.Locale : System.String
 public readonly AdaptySDK.AdaptyStoreMessageType.RawValue : System.String
@@ -473,6 +484,7 @@ public readonly AdaptySDK.AdaptyUIOnboardingMeta.OnboardingId : System.String
 public readonly AdaptySDK.AdaptyUIOnboardingMeta.ScreenClientId : System.String
 public readonly AdaptySDK.AdaptyUIOnboardingMeta.ScreenIndex : System.Int32
 public readonly AdaptySDK.AdaptyUIOnboardingMeta.ScreensTotal : System.Int32
+public readonly AdaptySDK.AdaptyVirtualCurrencyBalance.Available : System.Int64
 public sealed class AdaptySDK.AdaptyConfiguration
 public sealed class AdaptySDK.AdaptyConfiguration+Builder
 public sealed class AdaptySDK.AdaptyCustomAssetColor : AdaptySDK.AdaptyCustomAsset
@@ -522,6 +534,8 @@ public sealed class AdaptySDK.AdaptyPromotedProduct
 public sealed class AdaptySDK.AdaptyPurchaseParameters
 public sealed class AdaptySDK.AdaptyPurchaseParametersBuilder
 public sealed class AdaptySDK.AdaptyPurchaseResult
+public sealed class AdaptySDK.AdaptyRefundPreference : System.IEquatable<AdaptySDK.AdaptyRefundPreference>
+public sealed class AdaptySDK.AdaptyRefundSaverSettings
 public sealed class AdaptySDK.AdaptyRemoteConfig
 public sealed class AdaptySDK.AdaptyStoreMessageType : System.IEquatable<AdaptySDK.AdaptyStoreMessageType>
 public sealed class AdaptySDK.AdaptySubscription
@@ -542,6 +556,7 @@ public sealed class AdaptySDK.AdaptyUIMediaCacheConfiguration
 public sealed class AdaptySDK.AdaptyUIOnboardingMeta
 public sealed class AdaptySDK.AdaptyUIOnboardingView
 public sealed class AdaptySDK.AdaptyUIUserAction
+public sealed class AdaptySDK.AdaptyVirtualCurrencyBalance
 public static AdaptySDK.Adapty.Activate(AdaptySDK.AdaptyConfiguration configuration, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.Adapty.Activate(AdaptySDK.Builder configurationBuilder, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.Adapty.CreateWebPaywallUrl(AdaptySDK.AdaptyFlowPaywall paywall, System.Action<System.String, AdaptySDK.AdaptyError> completionHandler) : System.Void
@@ -561,6 +576,7 @@ public static AdaptySDK.Adapty.GetOnboardingForDefaultAudience(System.String pla
 public static AdaptySDK.Adapty.GetPaywallProducts(AdaptySDK.AdaptyFlow flow, System.Action<System.Collections.Generic.IReadOnlyList<AdaptySDK.AdaptyPaywallProduct>, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.Adapty.GetPendingStoreMessageTypes(System.Action<System.Collections.Generic.IReadOnlyList<AdaptySDK.AdaptyStoreMessageType>, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.Adapty.GetProfile(System.Action<AdaptySDK.AdaptyProfile, AdaptySDK.AdaptyError> completionHandler) : System.Void
+public static AdaptySDK.Adapty.GetServerRefundSaverSettings(System.Action<AdaptySDK.AdaptyRefundSaverSettings, AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.Adapty.Identify(System.String customerUserId, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.Adapty.Identify(System.String customerUserId, System.Guid iosAppAccountToken, System.String androidObfuscatedAccountId, System.Action<AdaptySDK.AdaptyError> completionHandler) : System.Void
 public static AdaptySDK.Adapty.IsActivated(System.Action<System.Boolean, AdaptySDK.AdaptyError> completionHandler) : System.Void
@@ -606,6 +622,8 @@ public static AdaptySDK.AdaptyCustomAsset.LocalVideoFile(System.String path) : A
 public static AdaptySDK.AdaptyExternalAttributionProvider.op_Equality(AdaptySDK.AdaptyExternalAttributionProvider a, AdaptySDK.AdaptyExternalAttributionProvider b) : System.Boolean
 public static AdaptySDK.AdaptyExternalAttributionProvider.op_Inequality(AdaptySDK.AdaptyExternalAttributionProvider a, AdaptySDK.AdaptyExternalAttributionProvider b) : System.Boolean
 public static AdaptySDK.AdaptyPlacementFetchPolicy.ReturnCacheDataIfNotExpiredElseLoad(System.TimeSpan maxAge) : AdaptySDK.AdaptyPlacementFetchPolicy
+public static AdaptySDK.AdaptyRefundPreference.op_Equality(AdaptySDK.AdaptyRefundPreference a, AdaptySDK.AdaptyRefundPreference b) : System.Boolean
+public static AdaptySDK.AdaptyRefundPreference.op_Inequality(AdaptySDK.AdaptyRefundPreference a, AdaptySDK.AdaptyRefundPreference b) : System.Boolean
 public static AdaptySDK.AdaptyStoreMessageType.op_Equality(AdaptySDK.AdaptyStoreMessageType a, AdaptySDK.AdaptyStoreMessageType b) : System.Boolean
 public static AdaptySDK.AdaptyStoreMessageType.op_Inequality(AdaptySDK.AdaptyStoreMessageType a, AdaptySDK.AdaptyStoreMessageType b) : System.Boolean
 public static AdaptySDK.AdaptySubscriptionBillingPlan.op_Equality(AdaptySDK.AdaptySubscriptionBillingPlan a, AdaptySDK.AdaptySubscriptionBillingPlan b) : System.Boolean
@@ -716,9 +734,6 @@ public static const AdaptySDK.AdaptyProfileGender.Other : AdaptySDK.AdaptyProfil
 public static const AdaptySDK.AdaptyPurchaseResultType.Pending : AdaptySDK.AdaptyPurchaseResultType = 0
 public static const AdaptySDK.AdaptyPurchaseResultType.Success : AdaptySDK.AdaptyPurchaseResultType = 2
 public static const AdaptySDK.AdaptyPurchaseResultType.UserCancelled : AdaptySDK.AdaptyPurchaseResultType = 1
-public static const AdaptySDK.AdaptyRefundPreference.Decline : AdaptySDK.AdaptyRefundPreference = 2
-public static const AdaptySDK.AdaptyRefundPreference.Grant : AdaptySDK.AdaptyRefundPreference = 1
-public static const AdaptySDK.AdaptyRefundPreference.NoPreference : AdaptySDK.AdaptyRefundPreference = 0
 public static const AdaptySDK.AdaptyServerCluster.CN : AdaptySDK.AdaptyServerCluster = 2
 public static const AdaptySDK.AdaptyServerCluster.Default : AdaptySDK.AdaptyServerCluster = 0
 public static const AdaptySDK.AdaptyServerCluster.EU : AdaptySDK.AdaptyServerCluster = 1
@@ -767,6 +782,10 @@ public static readonly AdaptySDK.AdaptyExternalAttributionProvider.Tenjin : Adap
 public static readonly AdaptySDK.AdaptyPlacementFetchPolicy.Default : AdaptySDK.AdaptyPlacementFetchPolicy
 public static readonly AdaptySDK.AdaptyPlacementFetchPolicy.ReloadRevalidatingCacheData : AdaptySDK.AdaptyPlacementFetchPolicy
 public static readonly AdaptySDK.AdaptyPlacementFetchPolicy.ReturnCacheDataElseLoad : AdaptySDK.AdaptyPlacementFetchPolicy
+public static readonly AdaptySDK.AdaptyRefundPreference.Decline : AdaptySDK.AdaptyRefundPreference
+public static readonly AdaptySDK.AdaptyRefundPreference.Grant : AdaptySDK.AdaptyRefundPreference
+public static readonly AdaptySDK.AdaptyRefundPreference.GrantProrated : AdaptySDK.AdaptyRefundPreference
+public static readonly AdaptySDK.AdaptyRefundPreference.NoPreference : AdaptySDK.AdaptyRefundPreference
 public static readonly AdaptySDK.AdaptyStoreMessageType.BillingIssue : AdaptySDK.AdaptyStoreMessageType
 public static readonly AdaptySDK.AdaptyStoreMessageType.Generic : AdaptySDK.AdaptyStoreMessageType
 public static readonly AdaptySDK.AdaptyStoreMessageType.PriceIncreaseConsent : AdaptySDK.AdaptyStoreMessageType
@@ -777,6 +796,7 @@ public static readonly AdaptySDK.AdaptyUILocalizationStrategy.Auto : AdaptySDK.A
 public static readonly AdaptySDK.AdaptyUILocalizationStrategy.Legacy : AdaptySDK.AdaptyUILocalizationStrategy
 public static readonly AdaptySDK.AdaptyUILocalizationStrategy.System : AdaptySDK.AdaptyUILocalizationStrategy
 public virtual AdaptySDK.AdaptyExternalAttributionProvider.Equals(AdaptySDK.AdaptyExternalAttributionProvider other) : System.Boolean
+public virtual AdaptySDK.AdaptyRefundPreference.Equals(AdaptySDK.AdaptyRefundPreference other) : System.Boolean
 public virtual AdaptySDK.AdaptyStoreMessageType.Equals(AdaptySDK.AdaptyStoreMessageType other) : System.Boolean
 public virtual AdaptySDK.AdaptySubscriptionBillingPlan.Equals(AdaptySDK.AdaptySubscriptionBillingPlan other) : System.Boolean
 public virtual AdaptySDK.AdaptyUICustomLocalizationResolver.BeginInvoke(System.Collections.Generic.IReadOnlyList<System.String> preferredLocales, AdaptySDK.AdaptyUILocalizationSource source, System.AsyncCallback callback, System.Object object) : System.IAsyncResult

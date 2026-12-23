@@ -98,7 +98,19 @@ namespace AdaptySDK.NextTests
                         }
                     )
                     .SetCustomAssets(Samples.CustomAssets())
-                    .SetEnableSafeAreaPaddings(false),
+                    .SetEnableSafeAreaPaddings(false)
+                    .SetStartPayload(
+                        new Dictionary<string, object>
+                        {
+                            { "userName", "Ada" },
+                            { "level", 3 },
+                            { "ratio", 0.5 },
+                            { "isReturning", true },
+                            { "referrer", null },
+                            { "items", new List<object> { 1, null, "two" } },
+                            { "nested", new Dictionary<string, object> { { "k", "v" } } },
+                        }
+                    ),
                 (_, __) => { }
             );
 
@@ -180,6 +192,69 @@ namespace AdaptySDK.NextTests
             });
         }
 
+        [Test]
+        public void CreateFlowViewReportsAStartPayloadItCannotEncode()
+        {
+            var flow = AdaptyJson.Deserialize<AdaptyFlow>(Snapshots.LoadResponse("flow-minimal"));
+            var loop = new Dictionary<string, object>();
+            loop["self"] = loop;
+
+            AdaptyError reported = null;
+            Assert.DoesNotThrow(
+                () =>
+                    AdaptyUI.CreateFlowView(
+                        flow,
+                        new string[0],
+                        new AdaptyUICreateFlowViewParameters().SetStartPayload(loop),
+                        (_, error) => reported = error
+                    )
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(reported?.Code, Is.EqualTo(AdaptyErrorCode.WrongParam));
+                Assert.That(_method, Is.Null, "nothing should have reached the bridge");
+            });
+        }
+
+        [Test]
+        public void CreateFlowViewWithoutAStartPayloadSendsNone()
+        {
+            var flow = AdaptyJson.Deserialize<AdaptyFlow>(Snapshots.LoadResponse("flow-minimal"));
+
+            AdaptyUI.CreateFlowView(
+                flow,
+                new string[0],
+                new AdaptyUICreateFlowViewParameters().SetStartPayload(null),
+                (_, __) => { }
+            );
+
+            Assert.That(Newtonsoft.Json.Linq.JObject.Parse(_request).ContainsKey("start_payload"), Is.False);
+        }
+
+        /// <summary>
+        /// The top level is copied when it is set, so the app writing to its own dictionary
+        /// afterwards does not change what the view is built with.
+        /// </summary>
+        [Test]
+        public void SetStartPayloadCopiesTheDictionary()
+        {
+            var flow = AdaptyJson.Deserialize<AdaptyFlow>(Snapshots.LoadResponse("flow-minimal"));
+            var payload = new Dictionary<string, object> { { "userName", "Ada" } };
+            var parameters = new AdaptyUICreateFlowViewParameters().SetStartPayload(payload);
+            payload["userName"] = "Grace";
+            payload["extra"] = 1;
+
+            AdaptyUI.CreateFlowView(flow, new string[0], parameters, (_, __) => { });
+
+            var sent = Newtonsoft.Json.Linq.JObject.Parse(_request)["start_payload"];
+            Assert.That(
+                sent,
+                Is.EqualTo(Newtonsoft.Json.Linq.JToken.Parse("{\"userName\":\"Ada\"}"))
+                    .Using<Newtonsoft.Json.Linq.JToken>(Newtonsoft.Json.Linq.JToken.EqualityComparer)
+            );
+        }
+
         private static AdaptyUIFlowView SampleFlowView() =>
             AdaptyJson.Deserialize<AdaptyUIFlowView>(
                 "{\"id\":\"view-1\",\"placement_id\":\"onboarding\",\"variation_id\":\"variation-0001\"}"
@@ -236,10 +311,11 @@ namespace AdaptySDK.NextTests
             Adapty.UpdateExternalAttribution("{}", null, error => reported.Add(error));
             AdaptyUI.SendAppMessage(null, new Dictionary<string, object>(), error => reported.Add(error));
             AdaptyUI.SendAppMessage(SampleFlowView(), null, error => reported.Add(error));
+            Adapty.UpdateAppStoreRefundPreference(null, error => reported.Add(error));
 
             Assert.Multiple(() =>
             {
-                Assert.That(reported, Has.Count.EqualTo(11), "a completion handler was never called");
+                Assert.That(reported, Has.Count.EqualTo(12), "a completion handler was never called");
                 Assert.That(
                     reported,
                     Has.All.Matches<AdaptyError>(error => error?.Code == AdaptyErrorCode.WrongParam)
@@ -436,6 +512,21 @@ namespace AdaptySDK.NextTests
                 "update-refund-preference",
                 "update_refund_preference",
                 () => Adapty.UpdateAppStoreRefundPreference(AdaptyRefundPreference.Grant, _ => { })
+            );
+            yield return Case(
+                "update-refund-preference-grant-prorated",
+                "update_refund_preference",
+                () => Adapty.UpdateAppStoreRefundPreference(AdaptyRefundPreference.GrantProrated, _ => { })
+            );
+            yield return Case(
+                "update-refund-preference-raw",
+                "update_refund_preference",
+                () => Adapty.UpdateAppStoreRefundPreference(new AdaptyRefundPreference("grant_later"), _ => { })
+            );
+            yield return Case(
+                "get-server-refund-saver-settings",
+                "get_server_refund_saver_settings",
+                () => Adapty.GetServerRefundSaverSettings((_, __) => { })
             );
             yield return Case(
                 "present-code-redemption-sheet",

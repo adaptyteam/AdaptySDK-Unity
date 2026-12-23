@@ -1,11 +1,11 @@
 {
   "name": "com.adapty.unity-sdk",
-  "version": "4.6.0",
+  "version": "4.8.0",
   "displayName": "Adapty Unity SDK",
   "description": "Unity SDK for Adapty in-app purchases, subscriptions, paywalls, and onboarding flows.",
   "unity": "6000.0",
   "_upm": {
-    "changelog": "### Breaking Changes\n\n👉 See the [migration guide](https://adapty.io/docs/migration-to-unity-sdk-46) for the full details.\n\n- `AdaptyUI.CreateFlowView` requires `preferredLocales`, which replaces `SetLocale` — pass a list of locales, or an empty array for the flow's default localization. `SetLocalizationStrategy` sets how the locales are matched.\n\n### Changed\n\n- A flow downloads only the localization selected for the user instead of all its languages.\n- [iOS] AdaptySDK-iOS 4.6.1. [Android] AdaptySDK-Android 4.6.0.\n\n### Fixed\n\n- Flow layout and rendering fixes; on iOS, the plugin also compiles next to Unity IAP 5 and other Swift code that exposes StoreKit types."
+    "changelog": "### Breaking Changes\n\n- `AdaptyRefundPreference` is a sealed class instead of an enum: compare with `==` or switch on `RawValue`; `case AdaptyRefundPreference.Grant:` and `int` casts no longer compile.\n- Flow custom tags starting with `VC_` are reserved for virtual currency balances, and a value passed for one in `SetCustomTags` is ignored. Rename yours in the app and the flow, and set a fallback in the flow's text for older app versions.\n\n### Added\n\n- `AdaptyProfile.VirtualCurrencies`: the user's virtual currency balances, by currency identifier. A missing currency means an unknown balance, not zero.\n- `AdaptyUICreateFlowViewParameters.SetStartPayload`: an object the flow's script reads from `SDKEnv.startPayload` when it starts.\n- [iOS] `Adapty.GetServerRefundSaverSettings` reads the user's Refund Saver settings from the server. Changes you make reach it after at least 15 minutes. Returns null on Android.\n- [iOS] `AdaptyRefundPreference.GrantProrated`, read back from the server as `Grant`.\n\n### Fixed\n\n- [iOS] Flow prices derived from the product price use the App Store style: `2,67 zł`, not `2,67 PLN`.\n- [Android] App messages sent before a flow is shown now reach its script.\n- [Android] `OpenWebPaywall` fails with `WrongParam` when the link can't be opened.\n- [Android] Onboarding events sent in a quick burst are no longer lost.\n- [Android] Fixed crashes in flows on Android 6.0 and lower.\n- Flow layout and rendering fixes."
   },
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.2"

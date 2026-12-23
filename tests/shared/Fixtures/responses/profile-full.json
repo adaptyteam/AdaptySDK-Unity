@@ -95,6 +95,10 @@
       }
     ]
   },
+  "virtual_currencies": {
+    "coins": { "available": 120 },
+    "gems": { "available": 3000000000 }
+  },
   "timestamp": 1753876800000,
   "is_test_user": true,
   "applied_attribution_sources": [

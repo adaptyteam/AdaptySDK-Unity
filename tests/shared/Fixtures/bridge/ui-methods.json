@@ -37,6 +37,47 @@
       "resolver": "auto"
     }
   },
+  "ADAPTY_UI_CREATE_FLOW_VIEW_REQUEST_WITH_START_PAYLOAD": {
+    "method": "adapty_ui_create_flow_view",
+    "flow": {
+      "placement": {
+        "developer_id": "test_placement",
+        "ab_test_name": "test_ab",
+        "audience_name": "all_users",
+        "revision": 1,
+        "placement_audience_version_id": "v1"
+      },
+      "flow_id": "flow_test_placement",
+      "flow_name": "test_placement",
+      "variation_id": "variation_123",
+      "variations": [
+        {
+          "placement": {
+            "developer_id": "test_placement",
+            "ab_test_name": "test_ab",
+            "audience_name": "all_users",
+            "revision": 1,
+            "placement_audience_version_id": "v1"
+          },
+          "paywall_id": "paywall_test_placement",
+          "paywall_name": "test_placement",
+          "variation_id": "variation_123",
+          "products": []
+        }
+      ],
+      "response_created_at": -1
+    },
+    "preload_products": true,
+    "load_timeout": 5,
+    "enable_safe_area_paddings": true,
+    "preferred_locales": [],
+    "localization_strategy": {
+      "resolver": "auto"
+    },
+    "start_payload": {
+      "userName": "Ann"
+    }
+  },
   "ADAPTY_UI_CREATE_FLOW_VIEW_RESPONSE": {
     "success": {
       "id": "mock_flow_view_123",

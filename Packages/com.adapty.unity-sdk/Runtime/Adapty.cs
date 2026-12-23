@@ -15,7 +15,7 @@ namespace AdaptySDK
         /// <summary>
         /// The version of the Adapty SDK.
         /// </summary>
-        public static readonly string SDKVersion = "4.6.0";
+        public static readonly string SDKVersion = "4.8.0";
 
         /// <summary>
         /// Use this method to initialize the Adapty SDK.
@@ -497,22 +497,59 @@ namespace AdaptySDK
         /// On other platforms the call does nothing and completes without an error.
         /// Read more on the <see href="https://adapty.io/docs/refund-saver#set-refund-behavior-for-a-specific-user-in-the-sdk">Adapty Documentation</see>
         /// </remarks>
-        /// <param name="refundPreference">The <see cref="AdaptyRefundPreference"/> value to set.</param>
+        /// <param name="refundPreference">The <see cref="AdaptyRefundPreference"/> value to set. A null fails the call with <see cref="AdaptyErrorCode.WrongParam"/> on every platform.</param>
         /// <param name="completionHandler">The action that will be called with the result.</param>
         public static void UpdateAppStoreRefundPreference(
             AdaptyRefundPreference refundPreference,
             Action<AdaptyError> completionHandler
         )
         {
+            if (refundPreference is null)
+            {
+                AdaptyRequest.FailWrongParam(
+                    "update_refund_preference",
+                    "refundPreference is null",
+                    completionHandler
+                );
+                return;
+            }
+
 #if UNITY_IOS || UNITY_EDITOR
             var parameters = new JObject();
-            parameters["refund_preference"] = AdaptyJson.ToNode(refundPreference);
+            parameters["refund_preference"] = refundPreference.RawValue;
 
             AdaptyRequest.SendVoid("update_refund_preference", parameters, completionHandler);
 #else
             AdaptyCallbacks.InvokeSafe(
                 () => completionHandler?.Invoke(null),
                 $"Failed to invoke completionHandler in {nameof(UpdateAppStoreRefundPreference)}(..)"
+            );
+#endif
+        }
+
+        /// <summary>
+        /// Fetches the current user's Refund Saver settings as they are stored on the Adapty server.
+        /// </summary>
+        /// <remarks>
+        /// This method is iOS-only. On other platforms the call completes with null and no error:
+        /// Refund Saver is an App Store feature.
+        /// Values sent with <see cref="UpdateAppStoreCollectingRefundDataConsent(bool, Action{AdaptyError})"/>
+        /// and <see cref="UpdateAppStoreRefundPreference(AdaptyRefundPreference, Action{AdaptyError})"/>
+        /// are stored on the server at least 15 minutes after they are sent, so the settings do not
+        /// reflect a recent update yet.
+        /// Read more on the <see href="https://adapty.io/docs/refund-saver">Adapty Documentation</see>
+        /// </remarks>
+        /// <param name="completionHandler">The action that will be called with the result.</param>
+        public static void GetServerRefundSaverSettings(
+            Action<AdaptyRefundSaverSettings, AdaptyError> completionHandler
+        )
+        {
+#if UNITY_IOS || UNITY_EDITOR
+            AdaptyRequest.Send("get_server_refund_saver_settings", null, completionHandler);
+#else
+            AdaptyCallbacks.InvokeSafe(
+                () => completionHandler?.Invoke(null, null),
+                $"Failed to invoke completionHandler in {nameof(GetServerRefundSaverSettings)}(..)"
             );
 #endif
         }
@@ -858,7 +895,7 @@ namespace AdaptySDK
         /// the view in the flow's default localization; null or blank identifiers are skipped. Up to
         /// 4.4 a view built without a locale was requested in <c>en</c>; pass <c>"en"</c> to keep that.
         /// </param>
-        /// <param name="optionalParameters">An optional <see cref="AdaptyUICreateFlowViewParameters"/> object that contains optional parameters like localization strategy, load timeout, custom tags, custom timers, product purchase parameters, and custom assets.</param>
+        /// <param name="optionalParameters">An optional <see cref="AdaptyUICreateFlowViewParameters"/> object that contains optional parameters like localization strategy, load timeout, custom tags, custom timers, product purchase parameters, custom assets and the start payload.</param>
         /// <param name="completionHandler">The action that will be called with the result. The result contains an <see cref="AdaptyUIFlowView"/> object. A null <paramref name="preferredLocales"/> fails with <see cref="AdaptyErrorCode.WrongParam"/>.</param>
         /// <remarks>
         /// Right after receiving an <see cref="AdaptyFlow"/>, you can create the corresponding <see cref="AdaptyUIFlowView"/> to present it afterwards.
@@ -907,7 +944,11 @@ namespace AdaptySDK
             var customResolver = viewParameters.LocalizationStrategy.CustomResolver;
             if (customResolver is null)
             {
-                AdaptyRequest.Send("adapty_ui_create_flow_view", parameters, completionHandler);
+                AdaptyRequest.Send(
+                    "adapty_ui_create_flow_view",
+                    WithStartPayload(parameters, viewParameters.StartPayload),
+                    completionHandler
+                );
                 return;
             }
 
@@ -918,13 +959,35 @@ namespace AdaptySDK
 
             AdaptyRequest.Send<AdaptyUIFlowView>(
                 "adapty_ui_create_flow_view",
-                parameters,
+                WithStartPayload(parameters, viewParameters.StartPayload),
                 (view, error) =>
                 {
                     AdaptyUILocalizationResolvers.Unregister(resolverId);
                     completionHandler?.Invoke(view, error);
                 }
             );
+        }
+
+        // The start payload is the app's own graph, so it rides in a dictionary rather than in the
+        // JObject: the transport encodes it inside its guard, and a graph it cannot write fails the
+        // call with WrongParam instead of throwing out of CreateFlowView, as SendAppMessage does.
+        private static object WithStartPayload(
+            JObject parameters,
+            IReadOnlyDictionary<string, object> startPayload
+        )
+        {
+            if (startPayload is null)
+            {
+                return parameters;
+            }
+
+            var request = new Dictionary<string, object>();
+            foreach (var entry in parameters)
+            {
+                request[entry.Key] = entry.Value;
+            }
+            request["start_payload"] = startPayload;
+            return request;
         }
 
         /// <summary>
@@ -980,13 +1043,9 @@ namespace AdaptySDK
         /// <c>applicationMsg</c> event.
         /// </summary>
         /// <remarks>
-        /// Once <see cref="IAdaptyFlowsEventsListener.FlowViewDidAppear(AdaptyUIFlowView)"/> has
-        /// reported the view, a message is sure to arrive. On Android a message sent before the view
-        /// was first presented, or after the SDK discarded the flow's state, is dropped and the call
-        /// still succeeds; one sent after
-        /// <see cref="PresentFlowView(AdaptyUIFlowView, AdaptyUIIOSPresentationStyle, Action{AdaptyError})"/>
-        /// while the script is still loading waits for it. Success means the message was passed to
-        /// the flow, not that the script handled it; when the order matters, wait for each call to
+        /// A view takes messages before it is presented too. On Android, the last 16 messages sent
+        /// while the script is not running are kept until it starts. Success means the message was
+        /// passed to the flow, not that the script handled it; when the order matters, wait for each call to
         /// complete before sending the next. On iOS below 16 the call fails with
         /// <see cref="AdaptyErrorCode.PlatformNotSupported"/>, and for a view that is gone with
         /// <see cref="AdaptyErrorCode.WrongParam"/>. No id comes back: to match a reply from the

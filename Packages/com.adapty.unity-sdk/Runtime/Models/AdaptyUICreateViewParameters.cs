@@ -10,7 +10,8 @@ namespace AdaptySDK
     /// <summary>
     /// The optional extras of <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/>: how the
     /// localization is chosen from the preferred locales passed there, which layout to render,
-    /// how long to wait, and the tags, timers and assets the flow substitutes into its layout.
+    /// how long to wait, the tags, timers and assets the flow substitutes into its layout, and the
+    /// payload its script starts with.
     /// </summary>
     /// <remarks>
     /// A dictionary handed to a setter is copied, so writing into your own copy afterwards does
@@ -147,6 +148,17 @@ namespace AdaptySDK
         [DataMember(Name = "enable_safe_area_paddings")]
         public bool? EnableSafeAreaPaddings;
 
+        // Not a [DataMember]: the payload is the app's own graph, so AdaptyUI.CreateFlowView adds
+        // it to the request where the transport encodes it, inside its guard.
+        private Dictionary<string, object> _StartPayload;
+
+        /// <summary>
+        /// The object the flow's script receives as <c>SDKEnv.startPayload</c> when it starts. Null
+        /// when none was set.
+        /// </summary>
+        public IReadOnlyDictionary<string, object> StartPayload =>
+            _StartPayload is null ? null : new ReadOnlyDictionary<string, object>(_StartPayload);
+
         /// <summary>
         /// A description for logs and the debugger. The format is not part of the contract —
         /// read the members rather than parsing it.
@@ -166,7 +178,8 @@ namespace AdaptySDK
                 + $"{nameof(CustomTimers)}: {Render(CustomTimers)}, "
                 + $"{nameof(CustomAssets)}: {Render(CustomAssets)}, "
                 + $"{nameof(ProductPurchaseParameters)}: {Render(ProductPurchaseParameters)}, "
-                + $"{nameof(EnableSafeAreaPaddings)}: {EnableSafeAreaPaddings}";
+                + $"{nameof(EnableSafeAreaPaddings)}: {EnableSafeAreaPaddings}, "
+                + $"{nameof(StartPayload)}: {Render(StartPayload)}";
         }
 
         /// <summary>
@@ -214,6 +227,10 @@ namespace AdaptySDK
         /// <summary>
         /// Sets <see cref="CustomTags"/>, copying the dictionary.
         /// </summary>
+        /// <remarks>
+        /// Tags starting with <c>VC_</c> show the user's virtual currency balances: a value passed
+        /// for one is ignored.
+        /// </remarks>
         /// <param name="customTags">The value for each custom tag, keyed by tag name.</param>
         public AdaptyUICreateFlowViewParameters SetCustomTags(
             IReadOnlyDictionary<string, string> customTags
@@ -296,6 +313,22 @@ namespace AdaptySDK
             }
 
             _ProductPurchaseParameters = Copy(productPurchaseParameters);
+            return this;
+        }
+
+        /// <summary>
+        /// Sets <see cref="StartPayload"/>, copying the top level of the dictionary.
+        /// </summary>
+        /// <remarks>
+        /// Nested dictionaries and lists are not copied: they are read when the view is created, so
+        /// keep them unchanged until the create call completes.
+        /// </remarks>
+        /// <param name="startPayload">The payload: strings, booleans, numbers, nulls, lists and nested dictionaries with string keys. A graph that cannot be written as JSON, such as one that contains itself, fails <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/> with <see cref="AdaptyErrorCode.WrongParam"/> before anything is sent. NaN and infinities go as the strings <c>"NaN"</c>, <c>"Infinity"</c> and <c>"-Infinity"</c>. Null sends none.</param>
+        public AdaptyUICreateFlowViewParameters SetStartPayload(
+            IReadOnlyDictionary<string, object> startPayload
+        )
+        {
+            _StartPayload = Copy(startPayload);
             return this;
         }
 

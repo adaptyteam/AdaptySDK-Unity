@@ -35,6 +35,7 @@ namespace AdaptySDK.NextTests
         [TestCase("onboarding-minimal", typeof(AdaptyOnboarding))]
         [TestCase("purchase-result-success", typeof(AdaptyPurchaseResult))]
         [TestCase("promoted-product-full", typeof(AdaptyPromotedProduct))]
+        [TestCase("refund-saver-settings-full", typeof(AdaptyRefundSaverSettings))]
         public void RequiredKeysAreEnforced(string fixture, System.Type type)
         {
             var json = Snapshots.LoadResponse(fixture);
@@ -439,6 +440,10 @@ namespace AdaptySDK.NextTests
                 );
                 Assert.That(
                     () => ((IDictionary<string, object>)profile.CustomAttributes)["x"] = 1,
+                    Throws.InstanceOf<NotSupportedException>()
+                );
+                Assert.That(
+                    () => ((IDictionary<string, AdaptyVirtualCurrencyBalance>)profile.VirtualCurrencies).Clear(),
                     Throws.InstanceOf<NotSupportedException>()
                 );
                 Assert.That(
