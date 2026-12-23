@@ -124,7 +124,9 @@ namespace AdaptySDK
 
         /// <summary>
         /// The profile's virtual currency balances, keyed by the currency identifier configured in
-        /// the Adapty Dashboard. Empty when the profile has none.
+        /// the Adapty Dashboard. A currency with nothing left has an
+        /// <see cref="AdaptyVirtualCurrencyBalance.Available"/> of 0; a missing one means the balance
+        /// is not known yet, for example when the app starts offline, so do not read it as 0.
         /// </summary>
         [Preserve]
         public IReadOnlyDictionary<string, AdaptyVirtualCurrencyBalance> VirtualCurrencies { get; private set; }

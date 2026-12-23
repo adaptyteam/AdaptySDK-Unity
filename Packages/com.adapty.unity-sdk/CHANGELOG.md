@@ -4,38 +4,28 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.8.0] - Unreleased
+## [4.8.0] - 2026-12-23
 
 ### Breaking Changes
 
-- `AdaptyRefundPreference` is a sealed class instead of an enum: the contract made the value an
-  open set, since `GetServerRefundSaverSettings` returns whatever the server stores. The
-  `NoPreference`, `Grant` and `Decline` members keep their names, so
-  `UpdateAppStoreRefundPreference(AdaptyRefundPreference.Grant, …)` compiles as before. A `switch`
-  with `case AdaptyRefundPreference.Grant:` does not — compare with `==`, or switch on `RawValue` —
-  and neither does a cast to or from `int`. A null preference now fails with
-  `AdaptyErrorCode.WrongParam`.
+- `AdaptyRefundPreference` is a sealed class instead of an enum: compare with `==` or switch on `RawValue`; `case AdaptyRefundPreference.Grant:` and `int` casts no longer compile.
+- Flow custom tags starting with `VC_` are reserved for virtual currency balances, and a value passed for one in `SetCustomTags` is ignored. Rename yours in the app and the flow, and set a fallback in the flow's text for older app versions.
 
 ### Added
 
-- `AdaptyProfile.VirtualCurrencies`: the user's virtual currency balances, keyed by the currency
-  identifier configured in the Adapty Dashboard, each an `AdaptyVirtualCurrencyBalance` with its
-  `Available` amount. Empty when the profile has none.
-- `AdaptyUICreateFlowViewParameters.SetStartPayload`: an object the flow's script receives as
-  `SDKEnv.startPayload` when it starts. A payload that cannot be written as JSON fails
-  `CreateFlowView` with `WrongParam` before anything is sent.
-- [iOS] `Adapty.GetServerRefundSaverSettings`: the user's Refund Saver consent, the app's default
-  consent and the refund preference, as stored on the Adapty server. An update sent from the app
-  is stored at least 15 minutes later. On Android the call completes with null and no error.
-- [iOS] `AdaptyRefundPreference.GrantProrated`.
+- `AdaptyProfile.VirtualCurrencies`: the user's virtual currency balances, by currency identifier. A missing currency means an unknown balance, not zero.
+- `AdaptyUICreateFlowViewParameters.SetStartPayload`: an object the flow's script reads from `SDKEnv.startPayload` when it starts.
+- [iOS] `Adapty.GetServerRefundSaverSettings` reads the user's Refund Saver settings from the server. Changes you make reach it after at least 15 minutes. Returns null on Android.
+- [iOS] `AdaptyRefundPreference.GrantProrated`, read back from the server as `Grant`.
 
-### Changed
+### Fixed
 
-- [iOS] AdaptySDK-iOS 4.8.0. [Android] AdaptySDK-Android 4.8.0 (AdaptyUI 4.8.1).
-- A flow's custom tags starting with `VC_` are reserved for virtual currency balances
-  (`VC_<CURRENCY_ID>`), which the flow fills from the profile.
-- [Android] `OpenWebPaywall` fails with `WrongParam` when no browser can open the page, instead of
-  succeeding, and a malformed web purchase URL fails with `DecodingFailed` instead of `WrongParam`.
+- [iOS] Flow prices derived from the product price use the App Store style: `2,67 zł`, not `2,67 PLN`.
+- [Android] App messages sent before a flow is shown now reach its script.
+- [Android] `OpenWebPaywall` fails with `WrongParam` when the link can't be opened.
+- [Android] Onboarding events sent in a quick burst are no longer lost.
+- [Android] Fixed crashes in flows on Android 6.0 and lower.
+- Flow layout and rendering fixes.
 
 ## [4.6.0] - 2026-12-14
 

@@ -1043,13 +1043,9 @@ namespace AdaptySDK
         /// <c>applicationMsg</c> event.
         /// </summary>
         /// <remarks>
-        /// Once <see cref="IAdaptyFlowsEventsListener.FlowViewDidAppear(AdaptyUIFlowView)"/> has
-        /// reported the view, a message is sure to arrive. On Android a message sent before the view
-        /// was first presented, or after the SDK discarded the flow's state, is dropped and the call
-        /// still succeeds; one sent after
-        /// <see cref="PresentFlowView(AdaptyUIFlowView, AdaptyUIIOSPresentationStyle, Action{AdaptyError})"/>
-        /// while the script is still loading waits for it. Success means the message was passed to
-        /// the flow, not that the script handled it; when the order matters, wait for each call to
+        /// A view takes messages before it is presented too. On Android, the last 16 messages sent
+        /// while the script is not running are kept until it starts. Success means the message was
+        /// passed to the flow, not that the script handled it; when the order matters, wait for each call to
         /// complete before sending the next. On iOS below 16 the call fails with
         /// <see cref="AdaptyErrorCode.PlatformNotSupported"/>, and for a view that is gone with
         /// <see cref="AdaptyErrorCode.WrongParam"/>. No id comes back: to match a reply from the

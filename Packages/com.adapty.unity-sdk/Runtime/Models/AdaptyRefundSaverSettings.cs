@@ -36,7 +36,8 @@ namespace AdaptySDK
 
         /// <summary>
         /// The refund preference set for the user; <see cref="AdaptyRefundPreference.NoPreference"/>
-        /// if it was never set. A value this SDK version does not know arrives with its own
+        /// if it was never set. A stored <see cref="AdaptyRefundPreference.GrantProrated"/> is returned
+        /// as <see cref="AdaptyRefundPreference.Grant"/>. A value this SDK version does not know arrives with its own
         /// <see cref="AdaptyRefundPreference.RawValue"/>.
         /// </summary>
         public AdaptyRefundPreference RefundPreference => new AdaptyRefundPreference(_RefundPreference);

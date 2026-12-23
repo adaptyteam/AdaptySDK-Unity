@@ -227,6 +227,10 @@ namespace AdaptySDK
         /// <summary>
         /// Sets <see cref="CustomTags"/>, copying the dictionary.
         /// </summary>
+        /// <remarks>
+        /// Tags starting with <c>VC_</c> show the user's virtual currency balances: a value passed
+        /// for one is ignored.
+        /// </remarks>
         /// <param name="customTags">The value for each custom tag, keyed by tag name.</param>
         public AdaptyUICreateFlowViewParameters SetCustomTags(
             IReadOnlyDictionary<string, string> customTags
@@ -319,7 +323,7 @@ namespace AdaptySDK
         /// Nested dictionaries and lists are not copied: they are read when the view is created, so
         /// keep them unchanged until the create call completes.
         /// </remarks>
-        /// <param name="startPayload">The payload: strings, booleans, numbers, nulls, lists and nested dictionaries with string keys. A graph that cannot be written as JSON, such as one that contains itself, fails <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/> with <see cref="AdaptyErrorCode.WrongParam"/> before anything is sent. Null sends none.</param>
+        /// <param name="startPayload">The payload: strings, booleans, numbers, nulls, lists and nested dictionaries with string keys. A graph that cannot be written as JSON, such as one that contains itself, fails <see cref="AdaptyUI.CreateFlowView(AdaptySDK.AdaptyFlow, System.Collections.Generic.IReadOnlyList{string}, AdaptySDK.AdaptyUICreateFlowViewParameters, System.Action{AdaptySDK.AdaptyUIFlowView, AdaptySDK.AdaptyError})"/> with <see cref="AdaptyErrorCode.WrongParam"/> before anything is sent. NaN and infinities go as the strings <c>"NaN"</c>, <c>"Infinity"</c> and <c>"-Infinity"</c>. Null sends none.</param>
         public AdaptyUICreateFlowViewParameters SetStartPayload(
             IReadOnlyDictionary<string, object> startPayload
         )
